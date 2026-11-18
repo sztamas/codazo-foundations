@@ -1,0 +1,16 @@
+terraform {
+  required_version = ">= 1.10"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.73"
+    }
+  }
+}
+
+# Credentials come from AWS_PROFILE: mgmt-readonly for plan, mgmt-admin for apply.
+provider "aws" {
+  region              = "eu-central-1"
+  allowed_account_ids = [var.account_ids["management"]]
+}

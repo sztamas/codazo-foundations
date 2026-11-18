@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars (gitignored) and fill in real values.
+management_account_id  = "111111111111"
+log_archive_account_id = "222222222222"
+audit_account_id       = "333333333333"
