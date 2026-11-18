@@ -39,3 +39,55 @@ resource "aws_organizations_account" "audit" {
     prevent_destroy = true
   }
 }
+
+# Accounts created by Terraform. role_name matches what Control Tower's Account
+# Factory uses, so the role Control Tower baselines with exists from day one.
+# The API never returns role_name, so it is ignored after creation.
+
+resource "aws_organizations_account" "prod" {
+  name      = "codazo-prod"
+  email     = var.account_emails["prod"]
+  parent_id = aws_organizations_organizational_unit.workloads.id
+  role_name = "AWSControlTowerExecution"
+
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [role_name]
+  }
+}
+
+resource "aws_organizations_account" "uat" {
+  name      = "codazo-uat"
+  email     = var.account_emails["uat"]
+  parent_id = aws_organizations_organizational_unit.workloads.id
+  role_name = "AWSControlTowerExecution"
+
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [role_name]
+  }
+}
+
+resource "aws_organizations_account" "sandbox" {
+  name      = "codazo-sandbox"
+  email     = var.account_emails["sandbox"]
+  parent_id = aws_organizations_organizational_unit.sandbox.id
+  role_name = "AWSControlTowerExecution"
+
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [role_name]
+  }
+}
+
+resource "aws_organizations_account" "personal" {
+  name      = "tamas-szabo-personal"
+  email     = var.account_emails["personal"]
+  parent_id = aws_organizations_organizational_unit.personal.id
+  role_name = "AWSControlTowerExecution"
+
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [role_name]
+  }
+}

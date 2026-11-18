@@ -1,0 +1,42 @@
+# Registering an OU with Control Tower = enabling AWSControlTowerBaseline on it.
+# This enrolls the accounts already in the OU. The Security OU is governed by the
+# landing zone itself and is not listed here.
+#
+# Baseline 5.0 is the version compatible with landing zone 4.0. Because the landing
+# zone manages Identity Center (accessManagement), each registration references the
+# IdentityCenterBaseline enabled on the management account.
+
+locals {
+  controltower_region = "eu-central-1"
+
+  aws_controltower_baseline_arn = "arn:aws:controltower:${local.controltower_region}::baseline/17BSJV3IGJ2QSGA2"
+  identity_center_baseline_arn  = "arn:aws:controltower:${local.controltower_region}:${var.account_ids["management"]}:enabledbaseline/XANOT3T1KKI610GIR"
+
+  registered_ous = {
+    workloads = aws_organizations_organizational_unit.workloads.arn
+    personal  = aws_organizations_organizational_unit.personal.arn
+    sandbox   = aws_organizations_organizational_unit.sandbox.arn
+  }
+}
+
+resource "aws_controltower_baseline" "ou" {
+  for_each = local.registered_ous
+
+  baseline_identifier = local.aws_controltower_baseline_arn
+  baseline_version    = "5.0"
+  target_identifier   = each.value
+
+  parameters {
+    key   = "IdentityCenterEnabledBaselineArn"
+    value = local.identity_center_baseline_arn
+  }
+
+  timeouts {
+    create = "60m"
+    update = "60m"
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}

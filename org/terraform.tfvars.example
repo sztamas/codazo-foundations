@@ -9,4 +9,8 @@ account_emails = {
   management  = "owner@example.com"
   log_archive = "owner+aws-log-archive@example.com"
   audit       = "owner+aws-audit@example.com"
+  prod        = "owner+aws-prod@example.com"
+  uat         = "owner+aws-uat@example.com"
+  sandbox     = "owner+aws-sandbox@example.com"
+  personal    = "owner+aws-personal@example.com"
 }

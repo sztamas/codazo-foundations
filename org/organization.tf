@@ -41,3 +41,21 @@ resource "aws_organizations_organizational_unit" "sandbox" {
     prevent_destroy = true
   }
 }
+
+resource "aws_organizations_organizational_unit" "workloads" {
+  name      = "Workloads"
+  parent_id = local.root_id
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "aws_organizations_organizational_unit" "personal" {
+  name      = "Personal"
+  parent_id = local.root_id
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
