@@ -1,6 +1,15 @@
 terraform {
   required_version = ">= 1.10"
 
+  # This folder creates the bucket below; its own state was migrated into it afterwards.
+  backend "s3" {
+    bucket       = "codazo-foundations-tfstate"
+    key          = "bootstrap/terraform.tfstate"
+    region       = "eu-central-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+
   required_providers {
     aws = {
       source  = "hashicorp/aws"
