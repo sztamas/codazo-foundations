@@ -17,7 +17,7 @@ terraform {
   }
 }
 
-# Credentials come from AWS_PROFILE: mgmt-admin for plan and apply (until a read-only set can plan).
+# Credentials come from AWS_PROFILE: mgmt-readonly for plan, mgmt-admin for apply.
 provider "aws" {
   region              = "eu-central-1"
   allowed_account_ids = [var.management_account_id]
