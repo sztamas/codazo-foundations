@@ -17,3 +17,9 @@ variable "alert_email" {
     error_message = "alert_email must be an email address."
   }
 }
+
+variable "read_only_members" {
+  description = "Identity Center user names (UserName) in the ReadOnly group."
+  type        = list(string)
+  default     = []
+}
