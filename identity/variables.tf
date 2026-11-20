@@ -18,8 +18,13 @@ variable "alert_email" {
   }
 }
 
-variable "read_only_members" {
-  description = "Identity Center user names (UserName) in the ReadOnly group."
-  type        = list(string)
-  default     = []
+variable "group_members" {
+  description = "Identity Center user names (UserName) per group: ReadOnly, Admins, Billing."
+  type        = map(list(string))
+  default     = {}
+
+  validation {
+    condition     = alltrue([for g in keys(var.group_members) : contains(["ReadOnly", "Admins", "Billing"], g)])
+    error_message = "group_members keys must be ReadOnly, Admins or Billing."
+  }
 }

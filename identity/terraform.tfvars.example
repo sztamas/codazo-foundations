@@ -1,4 +1,8 @@
 # Copy to terraform.tfvars (gitignored) and fill in real values.
 management_account_id = "111111111111"
 alert_email           = "owner@example.com"
-read_only_members     = ["owner@example.com"]
+group_members = {
+  ReadOnly = ["owner@example.com"]
+  Admins   = ["owner@example.com"]
+  Billing  = ["owner@example.com"]
+}

@@ -14,22 +14,29 @@ locals {
     for a in data.aws_organizations_organization.this.accounts : a.name => a.id
     if a.status == "ACTIVE"
   }
+
+  # Control Tower's accounts; nothing of ours writes there.
+  security_accounts = ["log-archive", "audit"]
 }
 
 # Read-only, everywhere. Unlike Control Tower's AWSReadOnlyAccess (ViewOnlyAccess), the
 # AWS-managed ReadOnlyAccess policy can read SCPs, the landing zone and bucket policies,
 # so terraform plan works with it.
-resource "aws_ssoadmin_permission_set" "read_only" {
-  name             = "ReadOnlyAccess"
-  description      = "Read everything, change nothing; enough for terraform plan"
-  instance_arn     = local.sso_instance_arn
-  session_duration = "PT8H"
-}
+module "read_only" {
+  source = "../modules/sso-group"
 
-resource "aws_ssoadmin_managed_policy_attachment" "read_only" {
-  instance_arn       = local.sso_instance_arn
-  permission_set_arn = aws_ssoadmin_permission_set.read_only.arn
-  managed_policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+  instance_arn      = local.sso_instance_arn
+  identity_store_id = local.identity_store_id
+
+  name                = "ReadOnly"
+  permission_set_name = "ReadOnlyAccess"
+  description         = "Read everything, change nothing; enough for terraform plan"
+  group_description   = "ReadOnlyAccess in every account"
+  session_duration    = "PT8H"
+  managed_policy_arns = ["arn:aws:iam::aws:policy/ReadOnlyAccess"]
+  inline_policy       = data.aws_iam_policy_document.read_only_extra.json
+  members             = lookup(var.group_members, "ReadOnly", [])
+  account_ids         = local.accounts
 }
 
 # The managed ReadOnlyAccess policy has no Control Tower actions, which landing-zone/ and org/
@@ -46,52 +53,98 @@ data "aws_iam_policy_document" "read_only_extra" {
   }
 }
 
-resource "aws_ssoadmin_permission_set_inline_policy" "read_only" {
-  instance_arn       = local.sso_instance_arn
-  permission_set_arn = aws_ssoadmin_permission_set.read_only.arn
-  inline_policy      = data.aws_iam_policy_document.read_only_extra.json
-}
+# Admin when you mean it: short sessions, not in the security accounts.
+module "admins" {
+  source = "../modules/sso-group"
 
-resource "aws_identitystore_group" "read_only" {
-  identity_store_id = local.identity_store_id
-  display_name      = "ReadOnly"
-  description       = "ReadOnlyAccess in every account"
-}
-
-data "aws_identitystore_user" "read_only" {
-  for_each = toset(var.read_only_members)
-
+  instance_arn      = local.sso_instance_arn
   identity_store_id = local.identity_store_id
 
-  alternate_identifier {
-    unique_attribute {
-      attribute_path  = "UserName"
-      attribute_value = each.key
-    }
+  name                = "Admins"
+  permission_set_name = "AdministratorAccess"
+  description         = "Full access; use only to change things"
+  group_description   = "AdministratorAccess in every account except log-archive and audit"
+  managed_policy_arns = ["arn:aws:iam::aws:policy/AdministratorAccess"]
+  members             = lookup(var.group_members, "Admins", [])
+  account_ids = {
+    for name, id in local.accounts : name => id if !contains(local.security_accounts, name)
   }
 }
 
-resource "aws_identitystore_group_membership" "read_only" {
-  for_each = data.aws_identitystore_user.read_only
+# Invoices, payments and cost data in management; the one to hand an accountant.
+module "billing" {
+  source = "../modules/sso-group"
 
+  instance_arn      = local.sso_instance_arn
   identity_store_id = local.identity_store_id
-  group_id          = aws_identitystore_group.read_only.group_id
-  member_id         = each.value.user_id
+
+  name                = "Billing"
+  description         = "Billing and cost management only"
+  group_description   = "Billing in the management account"
+  managed_policy_arns = ["arn:aws:iam::aws:policy/job-function/Billing"]
+  inline_policy       = data.aws_iam_policy_document.billing_extra.json
+  members             = lookup(var.group_members, "Billing", [])
+  account_ids = {
+    for name, id in local.accounts : name => id if id == var.management_account_id
+  }
 }
 
-resource "aws_ssoadmin_account_assignment" "read_only" {
-  for_each = local.accounts
+# What the Billing dashboard and Console Home call that job-function/Billing lacks
+# (found from the role's AccessDenied events on 20 Nov 2026). All read-only.
+data "aws_iam_policy_document" "billing_extra" {
+  statement {
+    sid = "CostRead"
+    actions = [
+      "ce:Describe*",
+      "ce:Get*",
+      "ce:List*",
+      "cost-optimization-hub:Get*",
+      "cost-optimization-hub:List*",
+      "freetier:Get*",
+      "freetier:List*",
+      "support:DescribeTrustedAdvisor*",
+    ]
+    resources = ["*"]
+  }
 
-  instance_arn       = local.sso_instance_arn
-  permission_set_arn = aws_ssoadmin_permission_set.read_only.arn
-  principal_type     = "GROUP"
-  principal_id       = aws_identitystore_group.read_only.group_id
-  target_type        = "AWS_ACCOUNT"
-  target_id          = each.value
+  statement {
+    sid = "ConsoleHome"
+    actions = [
+      "ec2:DescribeRegions",
+      "health:DescribeEventAggregates",
+      "notifications:List*",
+      "uxc:GetAccountColor",
+    ]
+    resources = ["*"]
+  }
+}
 
-  # Provision the policy into the permission set before assigning it.
-  depends_on = [
-    aws_ssoadmin_managed_policy_attachment.read_only,
-    aws_ssoadmin_permission_set_inline_policy.read_only,
-  ]
+moved {
+  from = aws_ssoadmin_permission_set.read_only
+  to   = module.read_only.aws_ssoadmin_permission_set.this
+}
+
+moved {
+  from = aws_ssoadmin_managed_policy_attachment.read_only
+  to   = module.read_only.aws_ssoadmin_managed_policy_attachment.this["arn:aws:iam::aws:policy/ReadOnlyAccess"]
+}
+
+moved {
+  from = aws_ssoadmin_permission_set_inline_policy.read_only
+  to   = module.read_only.aws_ssoadmin_permission_set_inline_policy.this[0]
+}
+
+moved {
+  from = aws_identitystore_group.read_only
+  to   = module.read_only.aws_identitystore_group.this
+}
+
+moved {
+  from = aws_identitystore_group_membership.read_only
+  to   = module.read_only.aws_identitystore_group_membership.this
+}
+
+moved {
+  from = aws_ssoadmin_account_assignment.read_only
+  to   = module.read_only.aws_ssoadmin_account_assignment.this
 }
