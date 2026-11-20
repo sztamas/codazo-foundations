@@ -1,0 +1,121 @@
+# Central alerts: EventBridge rules -> SNS topic -> email, in the provider's region.
+#  - console sign-in by root or the listed IAM users (successful or not)
+#  - a region enabled or disabled, for this account or a member (account:EnableRegion/DisableRegion)
+# CloudTrail delivers these events to EventBridge on its own; no extra trail is needed.
+# They are logged in whichever region served them (sign-ins: the nearest sign-in endpoint;
+# region changes: us-east-1), so forwarder.tf sends matches from every other enabled region here.
+
+locals {
+  signin_pattern = {
+    "detail-type" = ["AWS Console Sign In via CloudTrail"]
+    detail = {
+      eventName = ["ConsoleLogin"]
+      "$or" = [
+        { userIdentity = { type = ["Root"] } },
+        { userIdentity = { type = ["IAMUser"], userName = var.user_names } },
+      ]
+    }
+  }
+
+  region_change_pattern = {
+    source        = ["aws.account"]
+    "detail-type" = ["AWS API Call via CloudTrail"]
+    detail = {
+      eventName = ["EnableRegion", "DisableRegion"]
+    }
+  }
+
+  event_pattern   = jsonencode(local.signin_pattern)
+  forward_pattern = jsonencode({ "$or" = [local.signin_pattern, local.region_change_pattern] })
+}
+
+resource "aws_cloudwatch_event_rule" "this" {
+  name          = var.name
+  description   = "Console sign-in by root or ${join(", ", var.user_names)}"
+  event_pattern = local.event_pattern
+}
+
+resource "aws_cloudwatch_event_target" "this" {
+  rule = aws_cloudwatch_event_rule.this.name
+  arn  = aws_sns_topic.this.arn
+
+  input_transformer {
+    input_paths = {
+      account = "$.account"
+      ip      = "$.detail.sourceIPAddress"
+      mfa     = "$.detail.additionalEventData.MFAUsed"
+      region  = "$.region"
+      result  = "$.detail.responseElements.ConsoleLogin"
+      time    = "$.time"
+      type    = "$.detail.userIdentity.type"
+      user    = "$.detail.userIdentity.userName"
+    }
+    input_template = "\"Console sign-in <result>: <type> <user> in account <account>, from <ip> at <time>. MFA used: <mfa>. Region: <region>.\""
+  }
+}
+
+resource "aws_cloudwatch_event_rule" "region_change" {
+  name          = "${var.name}-region-change"
+  description   = "A region enabled or disabled for this account or a member account"
+  event_pattern = jsonencode(local.region_change_pattern)
+}
+
+resource "aws_cloudwatch_event_target" "region_change" {
+  rule = aws_cloudwatch_event_rule.region_change.name
+  arn  = aws_sns_topic.this.arn
+
+  # AccountId is set only when the change targets a member account.
+  input_transformer {
+    input_paths = {
+      account        = "$.account"
+      action         = "$.detail.eventName"
+      error          = "$.detail.errorCode"
+      ip             = "$.detail.sourceIPAddress"
+      region_name    = "$.detail.requestParameters.RegionName"
+      target_account = "$.detail.requestParameters.AccountId"
+      time           = "$.time"
+      who            = "$.detail.userIdentity.arn"
+    }
+    input_template = "\"<action> <region_name> in account <account> (member account: <target_account>), by <who> from <ip> at <time>. Error: <error>.\""
+  }
+}
+
+# No KMS on the topic: EventBridge can't publish to a topic encrypted with the AWS-managed SNS key.
+resource "aws_sns_topic" "this" {
+  name = var.name
+}
+
+data "aws_iam_policy_document" "topic" {
+  statement {
+    sid     = "AllowEventBridgePublish"
+    effect  = "Allow"
+    actions = ["sns:Publish"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["events.amazonaws.com"]
+    }
+
+    resources = [aws_sns_topic.this.arn]
+
+    condition {
+      test     = "ArnEquals"
+      variable = "aws:SourceArn"
+      values = [
+        aws_cloudwatch_event_rule.this.arn,
+        aws_cloudwatch_event_rule.region_change.arn,
+      ]
+    }
+  }
+}
+
+resource "aws_sns_topic_policy" "this" {
+  arn    = aws_sns_topic.this.arn
+  policy = data.aws_iam_policy_document.topic.json
+}
+
+resource "aws_sns_topic_subscription" "email" {
+  topic_arn = aws_sns_topic.this.arn
+  protocol  = "email"
+  endpoint  = var.email
+}
