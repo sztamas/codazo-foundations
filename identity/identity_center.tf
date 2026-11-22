@@ -51,6 +51,14 @@ data "aws_iam_policy_document" "read_only_extra" {
     ]
     resources = ["*"]
   }
+
+  # Lets terraform plan take and release the S3 lock file. Only *.tflock objects:
+  # state files themselves stay read-only.
+  statement {
+    sid       = "TerraformStateLock"
+    actions   = ["s3:PutObject", "s3:DeleteObject"]
+    resources = ["arn:aws:s3:::codazo-foundations-tfstate/*.tflock"]
+  }
 }
 
 # Admin when you mean it: short sessions, not in the security accounts.
