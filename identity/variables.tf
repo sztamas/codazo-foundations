@@ -27,4 +27,20 @@ variable "group_members" {
     condition     = alltrue([for g in keys(var.group_members) : contains(["ReadOnly", "Admins", "Billing"], g)])
     error_message = "group_members keys must be ReadOnly, Admins or Billing."
   }
+
+  # The agent user's only group is ReadOnly, set in agent.tf.
+  validation {
+    condition     = !contains(flatten(values(var.group_members)), "agent")
+    error_message = "The agent user must not be in group_members; its ReadOnly membership is in agent.tf."
+  }
+}
+
+variable "agent_email" {
+  description = "Email of the Identity Center agent user (used for its password setup)."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.agent_email))
+    error_message = "agent_email must be an email address."
+  }
 }
