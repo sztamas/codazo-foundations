@@ -1,15 +1,14 @@
 terraform {
   required_version = ">= 1.10"
 
-  # This folder spans two accounts: state lives in management (with every other folder),
-  # the resources live in this account. AWS_PROFILE (via .envrc) covers the provider;
-  # the backend names its own management profile. Admin, because apply writes state.
-  # Revisit when CI arrives: assume_role from management (hub and spoke) removes this.
+  # State lives in management with every other folder; the resources live in this account.
+  # The state bucket's policy (bootstrap/) lets this account's own SSO roles reach only this
+  # key, so AWS_PROFILE covers both backend and provider: personal-readonly for plan (via
+  # .envrc), personal-admin for apply.
   backend "s3" {
     bucket       = "codazo-foundations-tfstate"
     key          = "accounts/personal/terraform.tfstate"
     region       = "eu-central-1"
-    profile      = "mgmt-admin"
     encrypt      = true
     use_lockfile = true
   }

@@ -77,6 +77,8 @@ resource "aws_s3_bucket_lifecycle_configuration" "this" {
 }
 
 data "aws_iam_policy_document" "this" {
+  source_policy_documents = var.additional_policy_documents
+
   statement {
     sid     = "DenyInsecureTransport"
     effect  = "Deny"

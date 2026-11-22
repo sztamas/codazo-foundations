@@ -20,3 +20,9 @@ variable "noncurrent_version_expiration_days" {
   type        = number
   default     = 90
 }
+
+variable "additional_policy_documents" {
+  description = "Extra bucket policy JSON documents, merged into the bucket policy. Statement Sids must be unique."
+  type        = list(string)
+  default     = []
+}
