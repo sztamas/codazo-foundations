@@ -17,6 +17,9 @@ locals {
 
   # Control Tower's accounts; nothing of ours writes there.
   security_accounts = ["log-archive", "audit"]
+
+  # Accounts whose S3 contents the ReadOnly role may not read (metadata stays readable).
+  data_accounts = ["tamas-szabo-personal"]
 }
 
 # Read-only, everywhere. Unlike Control Tower's AWSReadOnlyAccess (ViewOnlyAccess), the
@@ -58,6 +61,24 @@ data "aws_iam_policy_document" "read_only_extra" {
     sid       = "TerraformStateLock"
     actions   = ["s3:PutObject", "s3:DeleteObject"]
     resources = ["arn:aws:s3:::codazo-foundations-tfstate/*.tflock"]
+  }
+
+  # Personal (and later prod) data stays private even from read-only sessions, AI agents
+  # included. They can still list objects and read bucket settings, which is all
+  # terraform plan needs, but not download contents. To read the files, use the
+  # account's admin profile, deliberately. Keyed on the owning account, not bucket
+  # names, so new buckets there are covered automatically.
+  statement {
+    sid       = "NoDataReadsInDataAccounts"
+    effect    = "Deny"
+    actions   = ["s3:GetObject", "s3:GetObjectVersion"]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceAccount"
+      values   = [for name in local.data_accounts : local.accounts[name]]
+    }
   }
 }
 
