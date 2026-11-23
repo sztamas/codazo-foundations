@@ -22,9 +22,13 @@ locals {
   data_accounts = ["tamas-szabo-personal"]
 }
 
-# Read-only, everywhere. Unlike Control Tower's AWSReadOnlyAccess (ViewOnlyAccess), the
-# AWS-managed ReadOnlyAccess policy can read SCPs, the landing zone and bucket policies,
-# so terraform plan works with it.
+# Read-only, everywhere: what every *-readonly profile and the agent user use for
+# terraform plan. Unlike Control Tower's AWSReadOnlyAccess (ViewOnlyAccess), the
+# AWS-managed ReadOnlyAccess policy can read SCPs, the landing zone and bucket policies.
+# The inline read_only_extra policy below adjusts it in three ways:
+#   - adds Control Tower reads, which the managed policy lacks;
+#   - allows writing only the state *.tflock files, so plans can lock;
+#   - denies downloading S3 objects in data_accounts.
 module "read_only" {
   source = "../modules/sso-group"
 
