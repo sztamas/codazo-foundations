@@ -16,22 +16,14 @@ resource "aws_iam_user_policy_attachment" "break_glass_admin" {
 }
 
 data "aws_iam_policy_document" "break_glass_guard" {
-  # A password alone can only set up MFA and change itself; everything else needs MFA.
+  # A password alone can do nothing. The passkeys are registered, and there is no
+  # password policy forcing a reset, so no MFA-setup exceptions are needed. Adding
+  # or replacing a passkey works from a session that already has MFA. If every
+  # passkey is lost, recover through the root user.
   statement {
-    sid    = "DenyAllWithoutMFA"
-    effect = "Deny"
-    not_actions = [
-      "iam:ChangePassword",
-      "iam:CreateVirtualMFADevice",
-      "iam:EnableMFADevice",
-      "iam:GetAccountPasswordPolicy",
-      "iam:GetMFADevice",
-      "iam:GetUser",
-      "iam:ListMFADevices",
-      "iam:ListVirtualMFADevices",
-      "iam:ResyncMFADevice",
-      "sts:GetSessionToken",
-    ]
+    sid       = "DenyAllWithoutMFA"
+    effect    = "Deny"
+    actions   = ["*"]
     resources = ["*"]
 
     condition {
