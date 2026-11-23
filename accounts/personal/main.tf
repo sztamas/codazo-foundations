@@ -5,6 +5,9 @@ module "personal_files" {
 
   name                  = "tsz-personal-files"
   glacier_ir_after_days = 30
+
+  # Personal files are irreplaceable: keep overwritten or deleted versions for a year.
+  noncurrent_version_expiration_days = 365
 }
 
 output "bucket_name" {
