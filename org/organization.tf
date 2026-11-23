@@ -1,6 +1,11 @@
 resource "aws_organizations_organization" "this" {
-  feature_set          = "ALL"
-  enabled_policy_types = ["SERVICE_CONTROL_POLICY"]
+  feature_set = "ALL"
+  # RCPs and declarative EC2 policies are used by controls in controls.tf.
+  enabled_policy_types = [
+    "SERVICE_CONTROL_POLICY",
+    "RESOURCE_CONTROL_POLICY",
+    "DECLARATIVE_POLICY_EC2",
+  ]
 
   # Trusted access. Most were enabled by Control Tower: removing one here
   # disables that service's org integration and breaks the landing zone.
