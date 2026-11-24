@@ -6,7 +6,9 @@ module "personal_files" {
   name                  = "tsz-personal-files"
   glacier_ir_after_days = 30
 
-  # Personal files are irreplaceable: keep overwritten or deleted versions for a year.
+  # Keep overwritten or deleted versions for a year, against accidents.
+  # This bucket is not the only copy: the files also live on one or more laptops. So no
+  # Object Lock, replication or AWS Backup on top; losing the bucket means re-uploading.
   noncurrent_version_expiration_days = 365
 }
 
