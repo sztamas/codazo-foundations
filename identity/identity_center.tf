@@ -157,33 +157,3 @@ data "aws_iam_policy_document" "billing_extra" {
     resources = ["*"]
   }
 }
-
-moved {
-  from = aws_ssoadmin_permission_set.read_only
-  to   = module.read_only.aws_ssoadmin_permission_set.this
-}
-
-moved {
-  from = aws_ssoadmin_managed_policy_attachment.read_only
-  to   = module.read_only.aws_ssoadmin_managed_policy_attachment.this["arn:aws:iam::aws:policy/ReadOnlyAccess"]
-}
-
-moved {
-  from = aws_ssoadmin_permission_set_inline_policy.read_only
-  to   = module.read_only.aws_ssoadmin_permission_set_inline_policy.this[0]
-}
-
-moved {
-  from = aws_identitystore_group.read_only
-  to   = module.read_only.aws_identitystore_group.this
-}
-
-moved {
-  from = aws_identitystore_group_membership.read_only
-  to   = module.read_only.aws_identitystore_group_membership.this
-}
-
-moved {
-  from = aws_ssoadmin_account_assignment.read_only
-  to   = module.read_only.aws_ssoadmin_account_assignment.this
-}
