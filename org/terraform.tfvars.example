@@ -1,9 +1,5 @@
 # Copy to terraform.tfvars (gitignored) and fill in real values.
-account_ids = {
-  management  = "111111111111"
-  log_archive = "222222222222"
-  audit       = "333333333333"
-}
+management_account_id = "111111111111"
 
 account_emails = {
   management  = "owner@example.com"

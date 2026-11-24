@@ -1,12 +1,12 @@
 # Values live in terraform.tfvars (gitignored); see terraform.tfvars.example.
 
-variable "account_ids" {
-  description = "IDs of existing accounts, keyed management / log_archive / audit. Used for the provider guard and imports."
-  type        = map(string)
+variable "management_account_id" {
+  description = "Management account ID; the provider refuses to run against any other account."
+  type        = string
 
   validation {
-    condition     = alltrue([for id in values(var.account_ids) : can(regex("^[0-9]{12}$", id))])
-    error_message = "Every value must be a 12-digit AWS account ID."
+    condition     = can(regex("^[0-9]{12}$", var.management_account_id))
+    error_message = "Must be a 12-digit AWS account ID."
   }
 }
 

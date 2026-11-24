@@ -10,7 +10,7 @@ locals {
   controltower_region = "eu-central-1"
 
   aws_controltower_baseline_arn = "arn:aws:controltower:${local.controltower_region}::baseline/17BSJV3IGJ2QSGA2"
-  identity_center_baseline_arn  = "arn:aws:controltower:${local.controltower_region}:${var.account_ids["management"]}:enabledbaseline/XANOT3T1KKI610GIR"
+  identity_center_baseline_arn  = "arn:aws:controltower:${local.controltower_region}:${var.management_account_id}:enabledbaseline/XANOT3T1KKI610GIR"
 
   registered_ous = {
     workloads = aws_organizations_organizational_unit.workloads.arn
