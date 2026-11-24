@@ -270,8 +270,8 @@ pre-commit run --all-files    # the first run downloads the hooks
 - **Control Tower controls** (`org/controls.tf`), on every OU:
   - preventive: no root access keys, no public EBS snapshots or AMIs, S3 only
     over HTTPS and only for principals inside the org (plus AWS services);
-  - detective (Config rules): public S3 buckets, SSH/RDP open to the world,
-    unencrypted EBS volumes.
+  - detective (Config rules): public S3 buckets, SSH and other common ports
+    (FTP, RDP, MySQL) open to the world, unencrypted EBS volumes.
   The file lists the controls skipped and why. To add one, look up its catalog
   ID with the command in the file header and add it to `local.controls`.
   Proactive controls are CloudFormation hooks and don't apply to Terraform.

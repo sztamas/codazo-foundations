@@ -221,8 +221,8 @@ and the identity and sandbox are the real boundary.
 
 **Decision:** 11 optional Control Tower controls on every OU: preventive ones
 for root access keys, public EBS snapshots and AMIs, and S3 (org principals
-only, HTTPS only); detective ones for public S3, open SSH/RDP and unencrypted
-EBS.
+only, HTTPS only); detective ones for public S3, SSH and other common ports
+(FTP, RDP, MySQL) open to the world, and unencrypted EBS.
 
 **Why:** they stop the expensive or unrecoverable mistakes. Everything else is
 noise for a one-person org.
