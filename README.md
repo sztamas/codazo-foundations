@@ -10,6 +10,12 @@ what is still open are in [docs/decisions.md](docs/decisions.md).
 The detailed build plan, phase by phase with what was found and changed along the way, is in
 the private `codazo-notes` repo (`aws-organization-plan.md`).
 
+> **A reference, not a module.** This is the live setup of one small company,
+> shared to show how it's done. It won't apply to your organization as is:
+> names, regions, accounts and guardrails are mine, and some resources were
+> imported rather than created. Read it, take what fits, and plan before you
+> apply anything. MIT licensed ([LICENSE](LICENSE)), with no warranty.
+
 ## Day to day
 
 ```sh
