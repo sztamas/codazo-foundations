@@ -5,12 +5,17 @@ terraform {
   # The state bucket's policy (bootstrap/) lets this account's own SSO roles reach only this
   # key, so AWS_PROFILE covers both backend and provider: sandbox-readonly for plan (via
   # .envrc), sandbox-admin for apply.
+  #
+  # workspace_key_prefix keeps workspace listing inside this folder's prefix too. Terraform
+  # lists "<prefix>/" to find workspaces (init does this); with the default "env:" that
+  # would need access to env:/ across the whole bucket.
   backend "s3" {
-    bucket       = "codazo-foundations-tfstate"
-    key          = "accounts/sandbox/terraform.tfstate"
-    region       = "eu-central-1"
-    encrypt      = true
-    use_lockfile = true
+    bucket               = "codazo-foundations-tfstate"
+    key                  = "accounts/sandbox/terraform.tfstate"
+    workspace_key_prefix = "accounts/sandbox/env:"
+    region               = "eu-central-1"
+    encrypt              = true
+    use_lockfile         = true
   }
 
   required_providers {

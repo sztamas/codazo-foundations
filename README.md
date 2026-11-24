@@ -199,7 +199,8 @@ Only if Terraform will manage resources inside the account:
    belongs there because `bootstrap/` owns the state bucket's policy; it looks
    up the account's ID by name, so the account must exist first (step 1 above).
 2. **Create `accounts/<name>/`** with the same backend block as the others (key
-   `accounts/<name>/terraform.tfstate`, no `profile`) and
+   `accounts/<name>/terraform.tfstate`, `workspace_key_prefix =
+   "accounts/<name>/env:"`, no `profile`) and
    `allowed_account_ids = [var.account_id]` on the provider. The ID goes in a
    new `terraform.tfvars` (with a committed `.example`); refresh the Bitwarden
    note again.

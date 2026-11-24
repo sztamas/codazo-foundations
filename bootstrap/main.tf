@@ -15,6 +15,8 @@ module "tfstate" {
 # both the backend and the provider:
 #   ReadOnlyAccess:      read state, take and release the lock (terraform plan)
 #   AdministratorAccess: also write state (terraform apply)
+# Listing is limited to the folder's prefix. That works for init because each accounts/*
+# backend sets workspace_key_prefix = "<folder>/env:", so workspace listing stays inside it.
 # Same-account access (management) comes from IAM policies and needs nothing here.
 data "aws_organizations_organization" "this" {}
 
@@ -59,7 +61,7 @@ data "aws_iam_policy_document" "member_state" {
       condition {
         test     = "StringLike"
         variable = "s3:prefix"
-        values   = ["${statement.key}/*", "env:/*"]
+        values   = ["${statement.key}/*"]
       }
     }
   }
