@@ -84,7 +84,9 @@ eu-central-1), under `<folder>/terraform.tfstate`.
 | `root_access.tf` | Centralized root access: no root credentials in member accounts |
 
 Every provider sets `allowed_account_ids`, so a folder refuses to run against
-the wrong account. Irreplaceable resources have `prevent_destroy`.
+the wrong account. Every provider also sets `default_tags` (`ManagedBy`, `Repo`,
+and `Folder`, the root that owns it), so a resource found in the console
+points back to its code and state. Irreplaceable resources have `prevent_destroy`.
 
 ## Accounts
 
