@@ -187,6 +187,19 @@ management (where break-glass lives) is outside SCPs anyway.
 
 **Instead:** a Config rule flagging IAM users: it reports after the fact.
 
+### Alerts only on what should never happen
+
+**Decision:** emails go out for console sign-ins by root or break-glass, and for
+region changes. Nothing alerts on admin sessions through Identity Center or on
+`sts:AssumeRoot`.
+
+**Why:** there is one admin, so every admin session is expected, and an email
+on each `tfa` would soon be ignored. AssumeRoot can only be called from
+management with admin rights: by me, or by break-glass, whose sign-in already
+alerts. Anyone else able to call it already holds admin in management and
+doesn't need it. An alert is worth having when it fires on something that
+shouldn't happen at all.
+
 ### Passkeys, three of them, no TOTP
 
 **Decision:** root, break-glass and the Identity Center user each have a
