@@ -1,4 +1,5 @@
-# Chess games, moved from tsz-chess-games (management, us-west-2) in Phase 3.
+# Chess games, moved here from the management account's tsz-chess-games (us-west-2) in
+# Nov 2026, when management was emptied.
 
 module "chess_games" {
   source = "../../modules/private-bucket"

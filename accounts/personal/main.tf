@@ -1,4 +1,5 @@
-# Personal files, moved from tsz-personal-files (management, eu-central-1) in Phase 3.
+# Personal files, moved here from the management account's tsz-personal-files (eu-central-1)
+# in Nov 2026, when management was emptied.
 
 module "personal_files" {
   source = "../../modules/private-bucket"

@@ -29,7 +29,7 @@ locals {
   ]
 }
 
-# Set up by hand in Phase 0; imported, name kept.
+# Set up by hand in Oct 2026, before Terraform; imported, name kept.
 resource "aws_budgets_budget" "org" {
   name              = "My Monthly Cost Budget"
   budget_type       = "COST"
