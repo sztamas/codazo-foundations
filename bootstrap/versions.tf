@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.10"
+  required_version = "~> 1.11"
 
   # This folder creates the bucket below; its own state was migrated into it afterwards.
   backend "s3" {

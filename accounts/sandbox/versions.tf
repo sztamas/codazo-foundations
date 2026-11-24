@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.10"
+  required_version = "~> 1.11"
 
   # State lives in management with every other folder; the resources live in this account.
   # The state bucket's policy (bootstrap/) lets this account's own SSO roles reach only this
