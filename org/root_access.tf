@@ -5,11 +5,6 @@
 #   RootSessions:              management can open a short (15 min), task-scoped root session in
 #                              a member account (sts:AssumeRoot) for the few root-only tasks.
 
-# import {
-#  to = aws_iam_organizations_features.this
-#   id = aws_organizations_organization.this.id
-# }
-
 resource "aws_iam_organizations_features" "this" {
   enabled_features = ["RootCredentialsManagement", "RootSessions"]
 
