@@ -334,6 +334,10 @@ is no admin role to name. Every Bash command runs in the Claude Code sandbox,
 which can read only the agent's SSO token.
 
 - The agent plans, validates and reads; **it never applies**.
+- **Known compromise: it can read every state file**, so it sees the account IDs
+  and emails kept out of git. `terraform plan` needs state, so this is the price
+  of letting the agent run `tfp`. Nothing secret is in state: the break-glass
+  password and passkeys never reach it.
 - Sign it in with `awslogin-agent`
   (`BROWSER=firefox AWS_CONFIG_FILE=~/.aws/config-agent aws sso login --sso-session codazo-agent`).
   It opens Firefox, which is signed in to the access portal as `agent`, so

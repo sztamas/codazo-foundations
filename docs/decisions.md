@@ -225,6 +225,12 @@ sandbox, which can read only the agent's token.
 every role you have, admin included. A separate identity makes "the agent never
 applies" a fact, not a promise.
 
+**Known compromise:** the agent can read every state file in the state bucket,
+so it sees the account IDs and emails that are kept out of git. That is the
+price of letting it run `terraform plan`, which needs state. State holds no
+secrets: the break-glass password and passkeys were set by hand and never
+reach it.
+
 **Instead:** deny rules on reading `*.tfvars` and state: they would break plans,
 and the identity and sandbox are the real boundary.
 
