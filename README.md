@@ -182,7 +182,8 @@ the short name used for folders and profiles.
    don't accept the invitation.
 3. **Apply `identity/`.** No code change: every active account gets the
    ReadOnly and Admins assignments. If the account will hold non-public data,
-   add it to `local.data_accounts` first.
+   add it to `local.data_accounts` first. That only blocks S3 downloads: if the
+   data is anywhere else, widen the deny first (see the comment there).
 4. **Add its budget** to `local.account_budgets` in `billing/budgets.tf` and
    apply `billing/`.
 5. **Add CLI profiles:** `<name>-readonly` and `<name>-admin` in `~/.aws/config`,
@@ -280,10 +281,12 @@ pre-commit run --all-files    # the first run downloads the hooks
 - **Centralized root access** (`org/root_access.tf`): member accounts have no
   root credentials. Root-only tasks in a member account use a short root
   session from management (IAM console > Root access management).
-- **No data reads in data accounts:** the ReadOnly permission set can't
+- **No S3 downloads in data accounts:** the ReadOnly permission set can't
   download S3 objects in `local.data_accounts` (`identity/identity_center.tf`),
-  currently tamas-szabo-personal. **When prod starts storing anything that
-  isn't public (customer data, backups, exports), add `codazo-prod` there.**
+  currently tamas-szabo-personal. Only S3 is covered: ReadOnlyAccess still reads
+  DynamoDB items, log events, SSM parameters and Lambda code. **When prod starts
+  storing anything that isn't public (customer data, backups, exports), add
+  `codazo-prod` there, and widen the deny to wherever that data lives.**
 - **Billing:** a $10 org budget and per-account budgets, with alerts at 85%
   and 100% actual and 100% forecast; daily anomaly alerts over $5.
 - **Alerts** (`identity/alerts.tf`): email on every console sign-in by root or

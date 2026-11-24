@@ -148,13 +148,18 @@ objects in the state bucket.
 **Why:** Control Tower's AWSReadOnlyAccess uses ViewOnlyAccess, which can't read
 SCPs, bucket policies or the landing zone, so plans would have needed admin.
 
-### Read-only can't read data
+### Read-only can't download S3 data
 
 **Decision:** ReadOnly sessions can't download S3 objects in "data accounts",
 currently only personal.
 
 **Why:** read-only should mean "can inspect the setup", not "can read my
 files". Prod joins the list the day it stores anything that isn't public.
+
+**Limit:** only S3. The managed ReadOnlyAccess policy still reads DynamoDB
+items, CloudWatch Logs events, SSM parameter values and Lambda code. Personal
+has only a bucket, so S3 is enough today; the deny gets widened to the other
+services before an account that uses them joins the list.
 
 ### One break-glass IAM user
 
@@ -252,7 +257,9 @@ get their own VPC in Terraform.
   sessions should appear only when you meant to act as admin.
 - [ ] **Prod as a data account:** when prod stores anything that isn't public
   (customer data, backups, exports), add `codazo-prod` to `local.data_accounts`
-  in `identity/identity_center.tf` and apply `identity/`.
+  in `identity/identity_center.tf` and apply `identity/`. First widen
+  `NoDataReadsInDataAccounts` to the services that hold the data (DynamoDB,
+  Logs, SSM...): it covers only S3 today.
 - [ ] **Delegated Identity Center administration:** not yet, on purpose. With
   one administrator and no shared-services account, there is nowhere better to
   put it. Worth it once someone else manages access, CI applies `identity/`,

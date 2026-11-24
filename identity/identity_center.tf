@@ -18,7 +18,13 @@ locals {
   # Control Tower's accounts; nothing of ours writes there.
   security_accounts = ["log-archive", "audit"]
 
-  # Accounts whose S3 contents the ReadOnly role may not read (metadata stays readable).
+  # Accounts whose S3 objects the ReadOnly role may not download (metadata stays readable).
+  #
+  # Only S3 is covered. The managed ReadOnlyAccess policy still reads data in other
+  # services: DynamoDB items, CloudWatch Logs events, SSM parameter values, Lambda code.
+  # That is fine while personal holds only a bucket. Before adding an account that keeps
+  # data anywhere else (codazo-prod, say), widen NoDataReadsInDataAccounts below to those
+  # services first, or this list protects less than it seems to.
   data_accounts = ["tamas-szabo-personal"]
 }
 
@@ -28,7 +34,7 @@ locals {
 # The inline read_only_extra policy below adjusts it in three ways:
 #   - adds Control Tower reads, which the managed policy lacks;
 #   - allows writing only the state *.tflock files, so plans can lock;
-#   - denies downloading S3 objects in data_accounts.
+#   - denies downloading S3 objects in data_accounts (S3 only; see data_accounts).
 module "read_only" {
   source = "../modules/sso-group"
 
