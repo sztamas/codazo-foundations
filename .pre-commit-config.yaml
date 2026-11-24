@@ -1,0 +1,50 @@
+# Checks run on every commit. Setup and use are in the README (Pre-commit hooks).
+#
+#   brew install pre-commit trivy gitleaks
+#   pre-commit autoupdate          # pin each hook to its latest release
+#   pre-commit install             # run on every git commit
+#   pre-commit run --all-files     # run on everything now
+
+repos:
+  # General hygiene.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-added-large-files
+      - id: detect-private-key
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+
+  # Terraform: format, validate, security scan. Each runs per folder.
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.109.5
+    hooks:
+      - id: terraform_fmt
+      # One folder at a time: parallel inits corrupt the shared plugin cache
+      # (~/.terraformrc). Modules are validated on their own too; the lock
+      # files that leaves in modules/* are gitignored.
+      - id: terraform_validate
+        args:
+          - --hook-config=--parallelism-limit=1
+      - id: terraform_trivy
+        args:
+          - --args=--severity=HIGH,CRITICAL
+          - --args=--ignorefile=__GIT_WORKING_DIR__/.trivyignore
+
+  # Secrets: keys, tokens, passwords.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks
+
+  # Our own rule: no account IDs or email addresses in committed files.
+  - repo: local
+    hooks:
+      - id: no-account-ids-or-emails
+        name: no account IDs or email addresses
+        entry: scripts/check-no-ids.sh
+        language: script
+        types: [text]

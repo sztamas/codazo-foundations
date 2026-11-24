@@ -1,0 +1,13 @@
+# Accepted trivy findings, one ID per line, each with a comment saying why.
+# Used by the terraform_trivy pre-commit hook in every folder.
+
+# S3 buckets not encrypted with a customer managed KMS key (modules/private-bucket).
+# SSE-S3 already encrypts at rest. A CMK only adds a key policy on top of the
+# bucket policy and IAM, which already decide who reads what, at $1/month per
+# key plus request costs.
+AWS-0132
+
+# SNS topic not encrypted (modules/signin-alert). It carries sign-in alerts and
+# reminders, no secrets, and delivers them by plain email anyway. Encrypting it
+# would need a CMK whose policy lets EventBridge and Scheduler publish.
+AWS-0095
