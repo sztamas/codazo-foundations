@@ -169,6 +169,19 @@ The password and passkeys were set by hand, so they never reach Terraform state.
 endpoint (eu-north-1 from Romania), so every enabled region forwards sign-in
 events to the alert.
 
+### No IAM users in member accounts
+
+**Decision:** an SCP on Workloads, Personal and Sandbox denies `iam:CreateUser`,
+`iam:CreateAccessKey` and `iam:CreateLoginProfile`, except for Control Tower's
+own roles.
+
+**Why:** "no long-lived credentials" should be enforced, not just true today.
+People come in through Identity Center and workloads use roles, so nothing
+legitimate needs an IAM user there. Security is left to Control Tower, and
+management (where break-glass lives) is outside SCPs anyway.
+
+**Instead:** a Config rule flagging IAM users: it reports after the fact.
+
 ### Passkeys, three of them, no TOTP
 
 **Decision:** root, break-glass and the Identity Center user each have a

@@ -20,3 +20,47 @@ resource "aws_organizations_policy_attachment" "deny_leave_and_close_root" {
   policy_id = aws_organizations_policy.deny_leave_and_close.id
   target_id = local.root_id
 }
+
+# No IAM users or long-lived credentials in member accounts: people use Identity Center,
+# workloads use roles. Control Tower's own roles are exempt, so enrollment and baselines
+# keep working. Not on Security: those accounts are Control Tower's, and Admins has no
+# assignment there. Management is never affected by SCPs; break-glass lives there.
+resource "aws_organizations_policy" "deny_iam_users" {
+  name        = "DenyIAMUsersAndAccessKeys"
+  description = "Prevents IAM users, console passwords and access keys in member accounts"
+  type        = "SERVICE_CONTROL_POLICY"
+
+  content = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid    = "DenyIAMUsersAndAccessKeys"
+      Effect = "Deny"
+      Action = [
+        "iam:CreateUser",
+        "iam:CreateAccessKey",
+        "iam:CreateLoginProfile",
+      ]
+      Resource = "*"
+      Condition = {
+        ArnNotLike = {
+          "aws:PrincipalArn" = [
+            "arn:aws:iam::*:role/AWSControlTowerExecution",
+            "arn:aws:iam::*:role/aws-controltower-*",
+            "arn:aws:iam::*:role/stacksets-exec-*",
+          ]
+        }
+      }
+    }]
+  })
+}
+
+resource "aws_organizations_policy_attachment" "deny_iam_users" {
+  for_each = {
+    workloads = aws_organizations_organizational_unit.workloads.id
+    personal  = aws_organizations_organizational_unit.personal.id
+    sandbox   = aws_organizations_organizational_unit.sandbox.id
+  }
+
+  policy_id = aws_organizations_policy.deny_iam_users.id
+  target_id = each.value
+}

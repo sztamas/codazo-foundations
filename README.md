@@ -80,7 +80,7 @@ eu-central-1), under `<folder>/terraform.tfstate`.
 | `accounts.tf` | Every account, with its OU |
 | `baselines.tf` | OU registration with Control Tower (`AWSControlTowerBaseline` per OU) |
 | `controls.tf` | Control Tower controls on every OU, with the ones skipped and why |
-| `scps.tf` | Our own SCPs (`DenyLeaveAndCloseAccount` on the root) |
+| `scps.tf` | Our own SCPs (`DenyLeaveAndCloseAccount` on the root, `DenyIAMUsersAndAccessKeys` on Workloads, Personal and Sandbox) |
 | `root_access.tf` | Centralized root access: no root credentials in member accounts |
 
 Every provider sets `allowed_account_ids`, so a folder refuses to run against
@@ -274,7 +274,9 @@ pre-commit run --all-files    # the first run downloads the hooks
   The file lists the controls skipped and why. To add one, look up its catalog
   ID with the command in the file header and add it to `local.controls`.
   Proactive controls are CloudFormation hooks and don't apply to Terraform.
-- **Our SCPs** (`org/scps.tf`): `DenyLeaveAndCloseAccount` on the root.
+- **Our SCPs** (`org/scps.tf`): `DenyLeaveAndCloseAccount` on the root, and
+  `DenyIAMUsersAndAccessKeys` on Workloads, Personal and Sandbox: no IAM users,
+  console passwords or access keys there, except by Control Tower's own roles.
 - **Centralized root access** (`org/root_access.tf`): member accounts have no
   root credentials. Root-only tasks in a member account use a short root
   session from management (IAM console > Root access management).
