@@ -41,6 +41,10 @@ resource "aws_organizations_policy" "deny_iam_users" {
         "iam:CreateLoginProfile",
       ]
       Resource = "*"
+      # The exempt role names can't be claimed: Control Tower's mandatory control
+      # AWS-GR_IAM_ROLE_CHANGE_PROHIBITED (on every OU) denies iam:CreateRole on
+      # aws-controltower-*, *AWSControlTower* and stacksets-exec-* to everyone except
+      # AWSControlTowerExecution and stacksets-exec-* roles.
       Condition = {
         ArnNotLike = {
           "aws:PrincipalArn" = [
