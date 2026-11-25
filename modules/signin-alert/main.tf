@@ -77,7 +77,7 @@ resource "aws_cloudwatch_event_target" "region_change" {
       time           = "$.time"
       who            = "$.detail.userIdentity.arn"
     }
-    input_template = "\"<action> <region_name> in account <account> (member account: <target_account>), by <who> from <ip> at <time>. Error: <error>.\""
+    input_template = "\"<action> <region_name> in account <account> (member account: <target_account>), by <who> from <ip> at <time>. Error code, if it failed: <error>.\""
   }
 }
 
