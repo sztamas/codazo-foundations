@@ -228,12 +228,13 @@ Each has a committed `terraform.tfvars.example` showing the variables.
 
 ```sh
 scripts/tfvars-backup.sh --copy                       # refresh: copy all, paste over the note
+pbpaste | scripts/tfvars-backup.sh --check            # is the note up to date? (writes nothing)
 pbpaste | scripts/tfvars-backup.sh --restore          # write missing files, report any that differ
 pbpaste | scripts/tfvars-backup.sh --restore --force  # also overwrite files that differ
 ```
 
-**Refresh the note after changing any `terraform.tfvars`.** `--restore` without
-`--force` is safe to run any time as a check: `DIFFERS` means the note is stale.
+**After changing any `terraform.tfvars`, run `tff`, then refresh the note.**
+`--check` says whether it is up to date.
 Without the note, rebuild each file from its `.example`; the account IDs are in
 the Organizations console.
 
