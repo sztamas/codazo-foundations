@@ -103,10 +103,11 @@ repo with a script that can check the backup is current.
 
 Claude Code runs as its own Identity Center user, which is only in the read-only
 group and has no admin profile it could name. It works inside the Claude Code
-sandbox, which can read only that user's credentials. So it can plan, validate
-and read, but it can never apply: that is a fact of its identity, not a promise.
-The known compromise is that it can read Terraform state, which includes account
-IDs and emails; a plan needs state, and nothing secret is in it.
+sandbox, which can read only that user's credentials. That lets it work and
+plan, but it can't apply: every apply, and the review of its changes before one,
+is done by me. The known compromise is that it can read Terraform state, which
+includes account IDs and emails; a plan needs state, and nothing secret is in
+it.
 
 ## Read more
 

@@ -237,7 +237,8 @@ sandbox, which can read only the agent's token.
 
 **Why:** with one shared `aws sso login`, any process on the Mac could use
 every role I have, admin included. A separate identity makes "the agent never
-applies" a fact, not a promise.
+applies" a fact, not a promise, and every apply, after reviewing its changes,
+is mine.
 
 **Known compromise:** the agent can read every state file in the state bucket,
 so it sees the account IDs and emails that are kept out of git. That is the
