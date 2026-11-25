@@ -106,13 +106,20 @@ outside the repo, and a script checks the backup is current.
 
 ### Working with an AI agent
 
-Claude Code runs as its own Identity Center user, which is only in the read-only
-group and has no admin profile it could name. It works inside the Claude Code
-sandbox, which can read only that user's credentials. That lets it work and
-plan, but it can't apply: every apply, and the review of its changes before one,
-is done by me. The known compromise is that it can read Terraform state, which
-includes account IDs and emails; a plan needs state, and nothing secret is in
-it.
+All this work is done in collaboration with Claude Code: Claude writes most of
+the code, but it is directed and reviewed by me.
+
+To avoid any surprises, Claude isn't expected to ever run terraform applies.
+That is left to me, so I review and understand each change.
+
+This doesn't rely just on instructions for Claude to behave: Claude runs as its
+own ReadOnly Identity Center user. It has no access to any admin profiles, and
+it runs in a sandbox that stops it reaching files that would give it more rights
+than the ReadOnly profile allows.
+
+It can read state. That's a compromise worth taking: state has no real secrets
+and should never have them, and being able to run terraform plan has real
+benefits.
 
 ## Read more
 
