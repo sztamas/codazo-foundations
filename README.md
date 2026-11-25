@@ -41,8 +41,8 @@ flowchart TB
 | OU | Account | Purpose |
 |---|---|---|
 | (root) | codazo-management | Organization, Control Tower, Identity Center, billing. Runs no workloads. |
-| Security | log-archive | Control Tower's CloudTrail and Config logs |
-| Security | audit | Control Tower's security tooling and Config aggregation |
+| Security | log-archive | Control Tower's CloudTrail logs |
+| Security | audit | Control Tower's security tooling, Config aggregation and Config logs |
 | Workloads | codazo-prod | Production (the tamas-szabo.com site, planned) |
 | Workloads | codazo-uat | Staging |
 | Sandbox | codazo-sandbox | Playground |

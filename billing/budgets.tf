@@ -6,7 +6,7 @@
 data "aws_organizations_organization" "this" {}
 
 locals {
-  account_ids = { for a in data.aws_organizations_organization.this.accounts : a.name => a.id }
+  account_ids = { for a in data.aws_organizations_organization.this.accounts : a.name => a.id if a.state == "ACTIVE" }
 
   # USD per month. Alert thresholds, not caps.
   account_budgets = {

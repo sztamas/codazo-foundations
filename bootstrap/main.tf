@@ -26,7 +26,7 @@ locals {
     "accounts/personal" = "tamas-szabo-personal"
   }
 
-  account_ids = { for a in data.aws_organizations_organization.this.accounts : a.name => a.id }
+  account_ids = { for a in data.aws_organizations_organization.this.accounts : a.name => a.id if a.state == "ACTIVE" }
   bucket_arn  = "arn:aws:s3:::codazo-foundations-tfstate"
 
   # Identity Center role names carry a random suffix and a region in their path.
