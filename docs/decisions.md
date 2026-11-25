@@ -1,9 +1,10 @@
 # Decisions
 
 Why codazo-foundations looks the way it does. Each entry gives the decision,
-the reason, and what was considered instead. The [README](../README.md) says how
-to operate it; the step-by-step build plan is in the private `codazo-notes`
-repo (`aws-organization-plan.md`).
+the reason, and what was considered instead. The [README](../README.md) says
+what it is and [operations.md](operations.md) how to operate it; the
+step-by-step build plan is in the private `codazo-notes` repo
+(`aws-organization-plan.md`).
 
 Built November 2026 for Codazo Tech SRL, a one-person company. That shapes most
 of the choices: cheap, small, and safe to run alone.
@@ -89,7 +90,10 @@ that almost never change (bootstrap, landing-zone) are rarely touched.
 
 **Decision:** one S3 bucket in management, one key per folder, S3-native
 locking (`use_lockfile`, no DynamoDB). Member-account folders reach only their
-own key, through the bucket policy.
+own key, through the bucket policy; their backends set
+`workspace_key_prefix = "<folder>/env:"`, so even workspace listing stays
+inside that key. Leftover delete markers expire, since the lock files leave one
+on every plan in a versioned bucket.
 
 **Why:** there is no other account it naturally belongs to yet. Moving it later
 to an infrastructure account is one `terraform init -migrate-state`.
@@ -100,10 +104,12 @@ to an infrastructure account is one `terraform init -migrate-state`.
 
 **Decision:** providers never name a profile. direnv sets a `*-readonly`
 `AWS_PROFILE` per folder, and only `tfa`/`tfadmin` switch to `*-admin`. Every
-provider sets `allowed_account_ids`.
+provider sets `allowed_account_ids` and `default_tags` (`ManagedBy`, `Repo`,
+`Folder`).
 
 **Why:** a plan can never change anything, an apply is always deliberate, and a
-folder can't run against the wrong account by mistake.
+folder can't run against the wrong account by mistake. The tags lead from any
+resource in the console back to its code and state.
 
 ### No IDs or emails in git
 
@@ -196,9 +202,10 @@ management (where break-glass lives) is outside SCPs anyway.
 
 ### Alerts only on what should never happen
 
-**Decision:** emails go out for console sign-ins by root or break-glass, and for
-region changes. Nothing alerts on admin sessions through Identity Center or on
-`sts:AssumeRoot`.
+**Decision:** sign-in alerts go out only for console sign-ins by root or
+break-glass. Nothing alerts on admin sessions through Identity Center or on
+`sts:AssumeRoot`. A separate alert reports any region being enabled or
+disabled, since only two regions are meant to be in use.
 
 **Why:** there is one admin, so every admin session is expected, and an email
 on each `tfa` would soon be ignored. AssumeRoot can only be called from
@@ -229,7 +236,7 @@ in ReadOnly, with its own sso-session and config file, inside the Claude Code
 sandbox, which can read only the agent's token.
 
 **Why:** with one shared `aws sso login`, any process on the Mac could use
-every role you have, admin included. A separate identity makes "the agent never
+every role I have, admin included. A separate identity makes "the agent never
 applies" a fact, not a promise.
 
 **Known compromise:** the agent can read every state file in the state bucket,
@@ -291,4 +298,4 @@ get their own VPC in Terraform.
   put it. Worth it once someone else manages access, CI applies `identity/`,
   or a shared-services account exists.
 - **Recurring: test break-glass** every 1 May and 1 November (an email reminder
-  arrives); see the README.
+  arrives); see [operations.md](operations.md#break-glass).

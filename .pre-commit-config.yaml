@@ -1,4 +1,4 @@
-# Checks run on every commit. Setup and use are in the README (Pre-commit hooks).
+# Checks run on every commit. Setup and use are in docs/operations.md (Pre-commit hooks).
 #
 #   brew install pre-commit trivy gitleaks
 #   pre-commit autoupdate          # pin each hook to its latest release

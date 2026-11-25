@@ -33,7 +33,7 @@ resource "aws_scheduler_schedule" "break_glass_test_reminder" {
       "2) Open IAM to check access.",
       "3) Switch role into codazo-sandbox: AWSControlTowerExecution.",
       "4) Check the sign-in alert email arrived (MFA used: Yes).",
-      "5) Update the last-tested date in the codazo-foundations README.",
+      "5) Update the last-tested date in codazo-foundations docs/operations.md.",
       "If a passkey is lost, replace it now, from a session that still has MFA.",
     ])
   }
