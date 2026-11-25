@@ -65,8 +65,9 @@ with member-account credentials, so the bucket policy (`local.member_state` in
 ReadOnlyAccess may read state and take the lock, AdministratorAccess may also
 write state. No other key in the bucket is visible to them. Their backends set
 `workspace_key_prefix = "accounts/<name>/env:"`, because Terraform lists
-`<prefix>/` to find workspaces; with the default `env:` that would need access
-to `env:/` across the whole bucket.
+`<prefix>/` to find workspaces. With the default `env:`, listing `env:/` would
+be denied, which Terraform tolerates with a warning; with their own prefix, the
+listing simply succeeds.
 
 Every plan writes and deletes a `.tflock` object, which leaves a delete marker
 in the versioned bucket. The lifecycle rule expires old versions after 90 days,
@@ -75,8 +76,9 @@ and the markers once nothing is left behind them, so they clear themselves.
 ## How it was built, and what depends on what
 
 The folders were built once, in this order. It is also the dependency order:
-when a change spans several folders, apply them top to bottom (a new account,
-for example: `org/`, then `bootstrap/`, then its `accounts/<name>/` folder).
+when a change spans several folders, apply them top to bottom, except that
+`bootstrap/` needs a new account to exist in `org/` first (a new account:
+`org/`, then `bootstrap/`, then its `accounts/<name>/` folder).
 
 1. `bootstrap/`: the state bucket. Its first apply ran with local state, since
    the bucket didn't exist yet; `terraform init -migrate-state` then moved its
@@ -213,7 +215,8 @@ pre-commit run --all-files    # the first run downloads the hooks
 - **Use:** sign in at the management account's IAM sign-in page as
   `break-glass`, with a passkey. To reach a member account, switch role to
   `AWSControlTowerExecution` in it.
-- **An unexpected sign-in alert** means someone has the password.
+- **An unexpected sign-in alert:** a *Failure* means someone is trying the
+  account; a *Success* means both the password and a passkey are compromised.
 - **Alert subscription:** it is confirmed with authentication, so the unsubscribe
   link in the emails doesn't work. If a plan of `identity/` warns about
   `unsubscribe_needs_auth` (a new email address, a replaced subscription), don't

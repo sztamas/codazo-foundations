@@ -65,8 +65,9 @@ in them.
 
 ### The management account stays empty
 
-**Decision:** management holds only the organization, Identity Center, billing
-and the Terraform state. Its old S3 buckets moved to sandbox and personal.
+**Decision:** management holds only the organization, Identity Center, billing,
+the Terraform state, and the break-glass user with its alerts. Its old S3 buckets
+moved to sandbox and personal.
 
 **Why:** SCPs and Control Tower controls never apply to the management
 account, so anything there is unguarded.
@@ -244,7 +245,7 @@ doesn't need it.
 **Decision:** root, break-glass and the Identity Center user each have a
 YubiKey, a MacBook passkey and a phone passkey. Authenticator apps are off.
 
-**Why:** three factors that don't depend on the same cloud account, so losing
+**Why:** three passkeys that don't depend on the same cloud account, so losing
 any one is an inconvenience, not a lockout. Passkeys can't be phished.
 
 ### Centralized root access
@@ -308,8 +309,9 @@ of history before it is evaluated.
 
 ### No default VPCs, except in sandbox
 
-**Decision:** default VPCs deleted in management (every region), prod, uat and
-personal. Sandbox keeps its two for quick experiments.
+**Decision:** default VPCs deleted in every region of management, and in the two
+governed regions of prod, uat and personal; the rest are unusable behind region
+deny. Sandbox keeps all of its own for quick experiments.
 
 **Why:** nothing should launch into a network nobody designed. Real workloads
 get their own VPC in Terraform.
@@ -327,5 +329,10 @@ get their own VPC in Terraform.
   one administrator and no shared-services account, there is nowhere better to
   put it. Worth it once someone else manages access, CI applies `identity/`,
   or a shared-services account exists.
+- [ ] **GuardDuty:** nothing watches for a stolen admin session today. Try
+  foundational threat detection org-wide, delegated to audit, with the optional
+  plans (S3 Protection, EKS, Runtime, RDS, Lambda, Malware) off. Check the cost
+  estimate on its usage page during the 30-day trial, then keep it in Terraform
+  or record why not.
 - **Recurring: test break-glass** every 1 May and 1 November (an email reminder
   arrives); see [operations.md](operations.md#break-glass).

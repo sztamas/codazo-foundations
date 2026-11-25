@@ -7,8 +7,8 @@ terraform {
   # .envrc), sandbox-admin for apply.
   #
   # workspace_key_prefix keeps workspace listing inside this folder's prefix too. Terraform
-  # lists "<prefix>/" to find workspaces (init does this); with the default "env:" that
-  # would need access to env:/ across the whole bucket.
+  # lists "<prefix>/" to find workspaces; with the default "env:" that listing would be
+  # denied, which Terraform only tolerates with a warning.
   backend "s3" {
     bucket               = "codazo-foundations-tfstate"
     key                  = "accounts/sandbox/terraform.tfstate"

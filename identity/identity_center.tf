@@ -30,7 +30,7 @@ locals {
 
 # Read-only, everywhere: what every *-readonly profile and the agent user use for
 # terraform plan. Unlike Control Tower's AWSReadOnlyAccess (ViewOnlyAccess), the
-# AWS-managed ReadOnlyAccess policy can read SCPs, the landing zone and bucket policies.
+# AWS-managed ReadOnlyAccess policy can read SCPs and bucket policies.
 # The inline read_only_extra policy below adjusts it in three ways:
 #   - adds Control Tower reads, which the managed policy lacks;
 #   - allows writing only the state *.tflock files, so plans can lock;
