@@ -12,7 +12,7 @@ locals {
   # Every active account, keyed by name, so new accounts get assignments on the next apply.
   accounts = {
     for a in data.aws_organizations_organization.this.accounts : a.name => a.id
-    if a.status == "ACTIVE"
+    if a.state == "ACTIVE"
   }
 
   # Control Tower's accounts; nothing of ours writes there.
