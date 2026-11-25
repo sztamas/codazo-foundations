@@ -74,11 +74,11 @@ the catalogue would be noise. [`org/`](org/)
 
 People sign in through IAM Identity Center only, with permissions assigned to
 groups, never to users. Read-only is the default everywhere; admin is a
-separate, short-lived session I pick on purpose, so a plan can never change
-anything. Member accounts have no root credentials at all (centralized root
-access), and the only IAM user is a break-glass user for when Identity Center
-itself is broken. Every identity that matters is protected by passkeys, a
-YubiKey plus two device passkeys. [`identity/`](identity/)
+separate, short-lived session I pick on purpose, so the default credentials
+can't change anything. Member accounts have no root credentials at all
+(centralized root access), and the only IAM user is a break-glass user for when
+Identity Center itself is broken. Every identity that matters is protected by
+passkeys, a YubiKey plus two device passkeys. [`identity/`](identity/)
 
 ### Alerts and cost
 
@@ -86,9 +86,10 @@ Sign-in alerts fire only on what should never happen: a root or break-glass
 sign-in. With one admin, alerting on admin sessions would just train me to
 ignore the emails. A separate alert reports any region being enabled or disabled
 from the management account, since only two regions are meant to be in use.
-Budgets are sized to actual spend, a few dollars per account, and update several
-times a day, so they are what catches a mistake first. Cost anomaly detection,
-set to fire at a few dollars, is a slower second net. [`billing/`](billing/)
+Budgets are sized to actual spend, a few dollars per account, and update up to
+three times a day, so they are what catches a mistake first. Cost anomaly
+detection, set to fire at a few dollars, is a slower second net.
+[`billing/`](billing/)
 
 ### Terraform layout and state
 

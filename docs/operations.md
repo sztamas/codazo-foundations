@@ -111,7 +111,8 @@ the short name used for folders and profiles.
    *Enrolled*). The OU's baseline and controls then cover it. If it isn't,
    re-register its OU. Enrollment also creates an Identity Center "Admin User"
    for the account email with a direct admin assignment: delete both, and
-   don't accept the invitation.
+   don't accept the invitation. Unless it's a sandbox, delete its default VPCs
+   in eu-central-1 and us-east-1.
 3. **Apply `identity/`.** No code change: every active account gets the
    ReadOnly and Admins assignments. If it will hold non-public data, see
    [Prod as a data account](#guardrails) first.
@@ -120,7 +121,9 @@ the short name used for folders and profiles.
 5. **Add CLI profiles:** `<name>-readonly` and `<name>-admin` in `~/.aws/config`,
    and `<name>-readonly` in `~/.aws/config-agent`.
 6. **Refresh the tfvars note:** `tff`, then `scripts/tfvars-backup.sh --copy`
-   and paste over the Bitwarden note, then `--check` (see [tfvars](#tfvars)).
+   and paste over the Bitwarden note. Then copy the saved note back out of
+   Bitwarden and run `pbpaste | scripts/tfvars-backup.sh --check` (see
+   [tfvars](#tfvars)).
 
 ### Its Terraform folder
 

@@ -64,7 +64,7 @@ locals {
     "AWS-GR_RESTRICTED_SSH" = "6rilu41n0gb9w6mxrkyewoer4"
 
     # Flag security groups that allow TCP from 0.0.0.0/0 or ::/0 to common ports:
-    # 20 and 21 (FTP), 3389 (RDP), 3306 and 4333 (MySQL), Control Tower's defaults.
+    # 20 and 21 (FTP), 3389 (RDP), 3306 (MySQL) and 4333, Control Tower's defaults.
     "AWS-GR_RESTRICTED_COMMON_PORTS" = "df2ta5ytg2zatj1q7y5e09u32"
 
     # Flag EBS volumes attached to EC2 instances that aren't encrypted.

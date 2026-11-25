@@ -20,13 +20,12 @@ What I read or skimmed before starting, and what I took from each:
 | [Recommended OUs and accounts](https://docs.aws.amazon.com/whitepapers/latest/organizing-your-aws-environment/recommended-ous-and-accounts.html) | The OU layout, trimmed to Security, Workloads and Sandbox (plus Personal) for a one-person company |
 | [How AWS Control Tower works](https://docs.aws.amazon.com/controltower/latest/userguide/how-control-tower-works) | What the landing zone creates: shared accounts, baselines, controls, Identity Center |
 | [Control Tower landing zone API prerequisites](https://docs.aws.amazon.com/en_us/controltower/latest/userguide/lz-api-prereques.html) | What to check in an existing organization first (Config recorders, trails, Identity Center) |
-| [Prescriptive Guidance: Create a landing zone](https://docs.aws.amazon.com/prescriptive-guidance/latest/transitioning-to-multiple-aws-accounts/create-landing-zone.html) | The order of work; it also suggests names like log-archive-prod and security-tooling-prod, which I didn't use |
 
 ## Organization
 
 ### Control Tower, set up first
 
-**Decision:** launch a Control Tower landing zone before building anything else.
+**Decision:** launch a Control Tower landing zone before adding any member accounts.
 
 **Why:** it gives the log-archive and audit accounts, an org-wide CloudTrail
 and Config, region deny and Identity Center in one step, and it is much easier
@@ -124,7 +123,8 @@ roles: a planned afternoon, not a rebuild.
 provider sets `allowed_account_ids` and `default_tags` (`ManagedBy`, `Repo`,
 `Folder`).
 
-**Why:** plans can't change anything, so applying is always a deliberate step.
+**Why:** the default credentials can't change anything, so a stray apply,
+destroy or `state rm` fails, and every change is a deliberate `tfa`.
 And no folder can run against the wrong account by mistake. The tags lead from any
 resource in the console back to its code and state.
 
@@ -302,7 +302,7 @@ noise for a one-person org.
 impact.
 
 **Why:** AWS's default thresholds are made for far bigger bills and would never
-fire here. Budgets update several times a day, so they catch a mistake first.
+fire here. Budgets update up to three times a day, so they catch a mistake first.
 Anomaly detection is slower: an anomaly can take up to a day to be detected and
 arrives in the next daily summary, and a newly used service needs about ten days
 of history before it is evaluated.
