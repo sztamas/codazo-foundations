@@ -15,7 +15,7 @@
 # Terraform changes.
 #
 # Deliberately skipped:
-#   AWS-GR_RESTRICT_ROOT_USER        members have no root credentials; may block sts:AssumeRoot
+#   AWS-GR_RESTRICT_ROOT_USER        would deny everything in AssumeRoot sessions, the only root access
 #   AWS-GR_ROOT_ACCOUNT_MFA_ENABLED  members have no root password, so it only reports noise
 #   CT.S3.PV.2                       allows header auth only, which breaks presigned URLs
 #   CT.S3.PV.3                       requires TLS 1.3, which some clients can't do

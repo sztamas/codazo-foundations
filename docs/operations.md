@@ -39,7 +39,7 @@ direnv picks the profile per folder:
 So plain `terraform` (and `tfp`) always runs read-only. Plans still lock
 normally: the ReadOnly permission set may write `*.tflock` objects in the
 state bucket, and nothing else. Only `tfadmin`/`tfa` switch to the admin role,
-and an apply is always done by a person after reading the plan.
+and I run those myself, after reading the plan.
 
 The helpers live in `~/.zshrc`: `awslogin` is
 `aws sso login --sso-session codazo`; `tf`, `tfp`, `tfi`, `tfv`, `tff` are aliases
@@ -191,8 +191,8 @@ pre-commit run --all-files    # the first run downloads the hooks
   the changes, `git add` them and commit again.
 - An accepted trivy finding goes in `.trivyignore`, with a comment saying why.
 - Updating: `pre-commit autoupdate` bumps the hook versions; commit the result.
-- No tflint: Homebrew has no formula for it, and its rules add little here
-  (no EC2). `validate` and trivy cover correctness and security.
+- No tflint: `validate` and trivy cover correctness and security, and its AWS
+  ruleset adds little for this repo's resources.
 - `git commit --no-verify` skips the hooks. Don't, unless a hook itself is broken.
 
 ## Guardrails

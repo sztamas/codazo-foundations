@@ -40,7 +40,7 @@ repos:
     hooks:
       - id: gitleaks
 
-  # Our own rule: no account IDs or email addresses in committed files.
+  # My own rule: no account IDs or email addresses in committed files.
   - repo: local
     hooks:
       - id: no-account-ids-or-emails

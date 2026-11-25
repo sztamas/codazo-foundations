@@ -1,4 +1,4 @@
-# Our own Identity Center groups, permission sets and assignments. Control Tower's AWS* groups
+# My own Identity Center groups, permission sets and assignments. Control Tower's AWS* groups
 # and permission sets stay Control Tower's; nothing here touches them.
 
 data "aws_ssoadmin_instances" "this" {}

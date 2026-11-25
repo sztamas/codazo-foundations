@@ -6,12 +6,13 @@ what it is and [operations.md](operations.md) how to operate it; the
 step-by-step build plan is in the private `codazo-notes` repo
 (`aws-organization-plan.md`).
 
-Built November 2026 for Codazo Tech SRL, a one-person company. That shapes most
-of the choices: cheap, small, and safe to run alone.
+Built November 2026 for Codazo Tech SRL, a one-person company. That explains
+most of what follows: it has to be cheap and small, and I have to be able to run
+it alone without hurting myself.
 
 ## Reading
 
-What I read or skimmed before starting, and what each one decided:
+What I read or skimmed before starting, and what I took from each:
 
 | Doc | Took from it |
 | --- | --- |
@@ -32,8 +33,8 @@ and Config, region deny and Identity Center in one step, and it is much easier
 to start with than to retrofit onto an existing organization. Control Tower
 itself is free; the Config and CloudTrail it turns on cost a little.
 
-**Instead:** plain Organizations with hand-built logging and SCPs: more code,
-and the same result.
+**Instead:** plain Organizations, with logging and SCPs built by hand. Same
+result, more code.
 
 ### Console launch, then import into Terraform
 
@@ -43,6 +44,10 @@ everything it made. From then on Terraform owns everything.
 **Why:** the console launch creates the log-archive and audit accounts itself.
 Creating them through the API means doing that by hand first.
 
+**Limit:** a few settings stay outside Terraform: region deny (see
+[Two regions](#two-regions)), my own Identity Center user, which Terraform only
+looks up by name, and Identity Center's MFA settings (passkeys only).
+
 ### One account per purpose, in four OUs
 
 **Decision:** management at the root; Security (log-archive, audit), Workloads
@@ -50,7 +55,9 @@ Creating them through the API means doing that by hand first.
 
 **Why:** AWS's recommended OU layout, trimmed for one person. Each account is
 its own blast radius and its own budget. Personal files get their own account
-and OU, so company guardrails and access never mix with them.
+and OU, so they sit outside the company accounts' blast radius. The guardrails
+apply there too, and read-only sessions can list the files but not download
+them.
 
 **Instead:** AWS's fuller layout (Infrastructure, shared services,
 `log-archive-prod`-style names): more accounts than there is anything to put
@@ -87,10 +94,11 @@ code only sets the governed regions. Control Tower enforces it with one
 **Decision:** one folder per concern (bootstrap, landing-zone, org, identity,
 billing) and one per member account, each with its own state.
 
-**Why:** a plan stays quick, a mistake stays inside one folder, and the folders
-that almost never change (bootstrap, landing-zone) are rarely touched.
+**Why:** a plan stays quick, a mistake stays inside one folder, and the two
+folders that almost never change, bootstrap and landing-zone, stay out of
+everyday plans.
 
-**Instead:** one big root: every plan touches everything.
+**Instead:** one big root, where every plan touches everything.
 
 ### State in the management account
 
@@ -115,8 +123,8 @@ roles: a planned afternoon, not a rebuild.
 provider sets `allowed_account_ids` and `default_tags` (`ManagedBy`, `Repo`,
 `Folder`).
 
-**Why:** a plan can never change anything, an apply is always deliberate, and a
-folder can't run against the wrong account by mistake. The tags lead from any
+**Why:** plans can't change anything, so applying is always a deliberate step.
+And no folder can run against the wrong account by mistake. The tags lead from any
 resource in the console back to its code and state.
 
 ### No IDs or emails in git
@@ -124,21 +132,22 @@ resource in the console back to its code and state.
 **Decision:** account IDs and email addresses live only in gitignored
 `terraform.tfvars` files, backed up to one Bitwarden note.
 
-**Why:** the repo can be shared without exposing them. A shared file for values
-repeated across folders was considered and left out: not worth the indirection
-for seven files.
+**Why:** the repo can be shared without exposing them. I thought about one
+shared file for the values several folders repeat, and decided seven files
+weren't worth the indirection.
 
 ### Pre-commit hooks guard every commit
 
-**Decision:** fmt, validate, trivy (HIGH and CRITICAL), gitleaks and our own
+**Decision:** fmt, validate, trivy (HIGH and CRITICAL), gitleaks and my own
 check for account IDs and emails run on every commit. Commits are authored with
 the GitHub noreply address.
 
 **Why:** once the repo is public, one slip, such as a pasted plan output or an ARN in
 a comment, is published at once. A hook catches it before it leaves the machine.
 
-**Instead:** tflint, dropped: no Homebrew formula, and its AWS rules mostly
-check EC2 values this repo doesn't have. Customer managed KMS keys, which trivy
+**Instead:** tflint. `validate` and trivy already cover correctness and
+security, and its AWS ruleset adds little for this repo's resources, so it isn't
+worth another tool to keep updated. Customer managed KMS keys, which trivy
 asks for on the buckets and the alert topic: they add cost and key policies on
 top of access that bucket policies and IAM already control (`.trivyignore`).
 
@@ -186,15 +195,18 @@ reminder.
 **Why:** IAM and STS keep working when Identity Center is down or misconfigured.
 The password and passkeys were set by hand, so they never reach Terraform state.
 
-**Detail:** console sign-ins are logged in the region of the nearest sign-in
-endpoint (eu-north-1 from Romania), so every enabled region forwards sign-in
-events to the alert.
+**Detail:** console sign-ins aren't logged in one fixed region. Root sign-ins
+land in us-east-1, us-east-2 or us-west-2, and IAM-user sign-ins in one of
+several regions depending on the endpoint, so every enabled region forwards
+sign-in events to the alert. The alert also depends on Control Tower's
+organization trail: EventBridge only gets these CloudTrail events while a trail
+is logging.
 
-**Limit:** the guards are policies on an admin user, so they are speed bumps:
-break-glass could remove them. Management is outside SCPs, so break-glass, and
-the Admins role there, could still create another IAM user with keys. The
-backstop is the sign-in alert: break-glass can't be used without an email
-arriving.
+**Limit:** the guards are policies on an admin user, which makes them speed
+bumps. Break-glass could remove them, and since SCPs don't reach management, it
+or the Admins role there could still create an IAM user with keys. The real
+backstop is the alert. Nobody signs in as break-glass without me getting an
+email.
 
 ### No IAM users in member accounts
 
@@ -202,12 +214,13 @@ arriving.
 `iam:CreateAccessKey` and `iam:CreateLoginProfile`, except for Control Tower's
 own roles.
 
-**Why:** "no long-lived credentials" should be enforced, not just true today.
+**Why:** it's true today that nothing in a member account has long-lived
+credentials. The SCP keeps it true.
 People come in through Identity Center and workloads use roles, so nothing
 legitimate needs an IAM user there. Security is left to Control Tower, and
 management (where break-glass lives) is outside SCPs anyway.
 
-**Instead:** a Config rule flagging IAM users: it reports after the fact.
+**Instead:** a Config rule that flags IAM users. It only tells me after the fact.
 
 ### Alerts only on what should never happen
 
@@ -222,8 +235,7 @@ there, and region deny blocks using any other region anyway.
 on each `tfa` would soon be ignored. AssumeRoot can only be called from
 management with admin rights: by me, or by break-glass, whose sign-in already
 alerts. Anyone else able to call it already holds admin in management and
-doesn't need it. An alert is worth having when it fires on something that
-shouldn't happen at all.
+doesn't need it.
 
 ### Passkeys, three of them, no TOTP
 
@@ -242,14 +254,14 @@ short `sts:AssumeRoot` session from management.
 
 ### The Claude Code agent is its own read-only user
 
-**Decision:** Claude Code runs as the Identity Center user `agent`, which is only
-in ReadOnly, with its own sso-session and config file, inside the Claude Code
-sandbox, which can read only the agent's token.
+**Decision:** Claude Code runs as its own Identity Center user, `agent`, which is
+in ReadOnly and nothing else. It has its own sso-session and config file, and
+runs inside the Claude Code sandbox, which can read only the agent's token.
 
 **Why:** with one shared `aws sso login`, any process on the Mac could use
-every role I have, admin included. A separate identity makes "the agent never
-applies" a fact, not a promise, and every apply, after reviewing its changes,
-is mine.
+every role I have, admin included. With its own identity, the agent can't
+apply, so I don't have to trust it not to. I review its changes and run every
+apply myself.
 
 **Known compromise:** the agent can read every state file in the state bucket,
 so it sees the account IDs and emails that are kept out of git. That is the
@@ -274,7 +286,8 @@ noise for a one-person org.
 
 **Skipped:**
 
-- restrict the root user: members have no root credentials, and it may block `sts:AssumeRoot`;
+- restrict the root user: by default it denies everything inside an `sts:AssumeRoot` session,
+  which is the only root access members have; with the exemption set, it would deny nothing here;
 - root MFA: members have no root password, so it only reports noise;
 - S3 header-auth only (`CT.S3.PV.2`): breaks presigned URLs;
 - S3 TLS 1.3 (`CT.S3.PV.3`): some clients can't do it;
@@ -285,8 +298,11 @@ noise for a one-person org.
 **Decision:** a $10 org budget and $2–5 per account; anomaly alerts at $5
 impact.
 
-**Why:** AWS's anomaly default ($100 and 40%) would never fire at this spend.
-Small numbers catch a mistake within a day.
+**Why:** AWS's default thresholds are made for far bigger bills and would never
+fire here. Budgets update several times a day, so they catch a mistake first.
+Anomaly detection is slower: an anomaly can take up to a day to be detected and
+arrives in the next daily summary, and a newly used service needs about ten days
+of history before it is evaluated.
 
 ### No default VPCs, except in sandbox
 
@@ -299,7 +315,7 @@ get their own VPC in Terraform.
 ## Open items
 
 - [ ] **Check CloudTrail for admin use:** `AWSReservedSSO_AdministratorAccess_…`
-  sessions should appear only when you meant to act as admin.
+  sessions should appear only when I meant to act as admin.
 - [ ] **Prod as a data account:** when prod stores anything that isn't public
   (customer data, backups, exports), add `codazo-prod` to `local.data_accounts`
   in `identity/identity_center.tf` and apply `identity/`. First widen

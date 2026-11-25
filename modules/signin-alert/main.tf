@@ -1,9 +1,10 @@
 # Central alerts: EventBridge rules -> SNS topic -> email, in the provider's region.
 #  - console sign-in by root or the listed IAM users (successful or not)
 #  - a region enabled or disabled, for this account or a member (account:EnableRegion/DisableRegion)
-# CloudTrail delivers these events to EventBridge on its own; no extra trail is needed.
-# They are logged in whichever region served them (sign-ins: the nearest sign-in endpoint;
-# region changes: us-east-1), so forwarder.tf sends matches from every other enabled region here.
+# EventBridge gets these CloudTrail events only while a trail is logging; here that is
+# Control Tower's organization trail. They are logged in different regions (root sign-ins in
+# us-east-1, us-east-2 or us-west-2, IAM-user sign-ins depending on the endpoint, region
+# changes in us-east-1), so forwarder.tf sends matches from every other enabled region here.
 
 locals {
   signin_pattern = {

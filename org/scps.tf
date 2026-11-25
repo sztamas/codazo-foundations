@@ -1,4 +1,4 @@
-# Our own SCPs. Control Tower's aws-guardrails-* policies are managed by
+# My own SCPs. Control Tower's aws-guardrails-* policies are managed by
 # Control Tower and must not be touched here.
 
 resource "aws_organizations_policy" "deny_leave_and_close" {
