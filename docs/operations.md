@@ -214,6 +214,13 @@ pre-commit run --all-files    # the first run downloads the hooks
   `break-glass`, with a passkey. To reach a member account, switch role to
   `AWSControlTowerExecution` in it.
 - **An unexpected sign-in alert** means someone has the password.
+- **Alert subscription:** it is confirmed with authentication, so the unsubscribe
+  link in the emails doesn't work. If a plan of `identity/` warns about
+  `unsubscribe_needs_auth` (a new email address, a replaced subscription), don't
+  click the new confirmation link: copy its `Token=` value and run, as admin, on
+  one line:
+  `aws sns confirm-subscription --region eu-central-1 --topic-arn <topic ARN> --token '<token>' --authenticate-on-unsubscribe true`.
+  The topic is `console-signin-alert` in management.
 - **Lost passkeys:** add or replace one from a session that still has MFA. If
   all are lost, sign in as management's root user (its own passkeys) and reset
   them.

@@ -206,7 +206,9 @@ is logging.
 bumps. Break-glass could remove them, and since SCPs don't reach management, it
 or the Admins role there could still create an IAM user with keys. The real
 backstop is the alert. Nobody signs in as break-glass without me getting an
-email.
+email. The email subscription was confirmed with authentication, so its
+unsubscribe link doesn't work, and a check in Terraform warns if that is ever
+undone.
 
 ### No IAM users in member accounts
 
