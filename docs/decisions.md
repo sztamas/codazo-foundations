@@ -205,7 +205,9 @@ management (where break-glass lives) is outside SCPs anyway.
 **Decision:** sign-in alerts go out only for console sign-ins by root or
 break-glass. Nothing alerts on admin sessions through Identity Center or on
 `sts:AssumeRoot`. A separate alert reports any region being enabled or
-disabled, since only two regions are meant to be in use.
+disabled from the management account, since only two regions are meant to be
+in use. Changes made inside member accounts aren't watched: only I hold admin
+there, and region deny blocks using any other region anyway.
 
 **Why:** there is one admin, so every admin session is expected, and an email
 on each `tfa` would soon be ignored. AssumeRoot can only be called from

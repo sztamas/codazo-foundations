@@ -80,10 +80,11 @@ of authenticator-app codes. [`identity/`](identity/)
 
 Sign-in alerts fire only on what should never happen: a root or break-glass
 sign-in. With one admin, alerting on admin sessions would just train me to
-ignore the emails. A separate alert reports any region being enabled or
-disabled, since only two regions are meant to be in use. Budgets are sized to
-actual spend, a few dollars per account, and cost anomaly detection is set low
-enough to catch a mistake within a day. [`billing/`](billing/)
+ignore the emails. A separate alert reports any region being enabled or disabled
+from the management account, since only two regions are meant to be in use.
+Budgets are sized to actual spend, a few dollars per account, and cost anomaly
+detection is set low enough to catch a mistake within a day.
+[`billing/`](billing/)
 
 ### Terraform layout and state
 
