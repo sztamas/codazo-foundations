@@ -7,7 +7,8 @@ at low spend, and to grow by adding accounts.
 
 - **Everything in Terraform.** Control Tower launched the landing zone; it and
   every resource that existed before were imported, so the code describes what
-  is live.
+  is live. The one exception, region deny, is a landing zone setting, recorded
+  in [decisions.md](docs/decisions.md#two-regions).
 - **No long-lived credentials.** Identity Center for people, read-only by
   default; no IAM users except break-glass; no root credentials in member
   accounts; passkeys instead of authenticator codes.

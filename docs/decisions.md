@@ -74,6 +74,12 @@ visitors from its Bucharest edge anyway. us-east-1 is needed for CloudFront's
 ACM certificates and some global services. The home region can't be changed
 later.
 
+**Limit:** region deny is a landing zone setting, enabled in the console. The
+landing zone manifest has no field for it, so Terraform doesn't manage it; the
+code only sets the governed regions. Control Tower enforces it with one
+`aws-guardrails-*` SCP per OU. Managing it per OU through the control
+`CT.MULTISERVICE.PV.1` would bring it into code.
+
 ## Terraform
 
 ### Small roots, split by expected rate of change
