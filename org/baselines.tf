@@ -9,8 +9,18 @@
 locals {
   controltower_region = "eu-central-1"
 
+  # Catalog ID: the same in every landing zone.
   aws_controltower_baseline_arn = "arn:aws:controltower:${local.controltower_region}::baseline/17BSJV3IGJ2QSGA2"
-  identity_center_baseline_arn  = "arn:aws:controltower:${local.controltower_region}:${var.management_account_id}:enabledbaseline/XANOT3T1KKI610GIR"
+
+  # The IdentityCenterBaseline the landing zone enabled on the management account. The ID at the
+  # end belongs to this landing zone; yours will differ. To find it:
+  #
+  #   IDC_CATALOG_ARN=$(aws controltower list-baselines --region eu-central-1 \
+  #     --query "baselines[?name=='IdentityCenterBaseline'].arn" --output text)
+  #   aws controltower list-enabled-baselines --region eu-central-1 \
+  #     --filter "baselineIdentifiers=${IDC_CATALOG_ARN}" \
+  #     --query "enabledBaselines[].arn" --output text
+  identity_center_baseline_arn = "arn:aws:controltower:${local.controltower_region}:${var.management_account_id}:enabledbaseline/XANOT3T1KKI610GIR"
 
   registered_ous = {
     workloads = aws_organizations_organizational_unit.workloads.arn
