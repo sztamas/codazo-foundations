@@ -2,8 +2,10 @@
 *.tfstate
 *.tfstate.*
 *.tfplan
+tfplan
 # Real values (account IDs, emails) stay local; *.tfvars.example is committed.
 *.tfvars
+*.tfvars.json
 !*.tfvars.example
 crash.log
 crash.*.log
