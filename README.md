@@ -45,7 +45,8 @@ More:
   apply per OU and per account.
 - **People sign in through Identity Center only.** Read-only is the default;
   admin is a separate profile that you pick on purpose. Nobody has long-lived
-  access keys, and the only IAM user is break-glass.
+  access keys: member accounts can't create IAM users or keys (an SCP), and in
+  management the only IAM user is break-glass, which has no keys.
 - **Two regions.** eu-central-1 is home and us-east-1 is for global services.
   Every other region is denied.
 - **Guardrails come before workloads.** SCPs, RCPs and Config controls are on
@@ -300,8 +301,9 @@ pre-commit run --all-files    # the first run downloads the hooks
 For when Identity Center is down or misconfigured. IAM and STS don't depend on it.
 
 - **Who:** the IAM user `break-glass` in codazo-management, AdministratorAccess.
-  Console only: it can't create access keys, and without MFA it is denied
-  everything. Three passkeys are registered (YubiKey, MacBook, phone). The
+  Console only: it can't create access keys for itself, and without MFA it is
+  denied everything. Both guards are policies on an admin user, so they stop
+  mistakes, not a determined admin. Three passkeys are registered (YubiKey, MacBook, phone). The
   password is in Bitwarden; it and the passkeys were set by hand and are not in
   Terraform state.
 - **Use:** sign in at the management account's IAM sign-in page as

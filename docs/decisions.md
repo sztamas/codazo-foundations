@@ -164,8 +164,9 @@ services before an account that uses them joins the list.
 ### One break-glass IAM user
 
 **Decision:** the only IAM user is `break-glass` in management: console only,
-AdministratorAccess, denied everything without MFA, can't create access keys.
-Every sign-in sends an email. It is tested twice a year, with a reminder.
+AdministratorAccess, denied everything without MFA, can't create access keys
+for itself. Every sign-in sends an email. It is tested twice a year, with a
+reminder.
 
 **Why:** IAM and STS keep working when Identity Center is down or misconfigured.
 The password and passkeys were set by hand, so they never reach Terraform state.
@@ -173,6 +174,12 @@ The password and passkeys were set by hand, so they never reach Terraform state.
 **Detail:** console sign-ins are logged in the region of the nearest sign-in
 endpoint (eu-north-1 from Romania), so every enabled region forwards sign-in
 events to the alert.
+
+**Limit:** the guards are policies on an admin user, so they are speed bumps:
+break-glass could remove them. Management is outside SCPs, so break-glass, and
+the Admins role there, could still create another IAM user with keys. The
+backstop is the sign-in alert: break-glass can't be used without an email
+arriving.
 
 ### No IAM users in member accounts
 
