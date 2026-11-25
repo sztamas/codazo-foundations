@@ -15,6 +15,7 @@ tfp                                  # plan, read-only
 tfa                                  # apply, as admin (prints "running as ...")
 tfadmin state rm ...                 # any other state-changing command, as admin
 
+scripts/check-drift.sh               # plan every folder, read-only: any drift? (-v shows the plans)
 pre-commit run --all-files           # all checks, without committing (they also run on git commit)
 tfi -upgrade                         # after bumping a provider
 ```
