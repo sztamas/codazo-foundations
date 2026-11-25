@@ -1,6 +1,6 @@
-# role_name, iam_user_access_to_billing and close_on_deletion are left unset on
-# imported accounts: they only apply at creation and setting them now would
-# force replacement.
+# Imported accounts leave role_name and iam_user_access_to_billing unset: they only
+# apply at creation, and setting them now would force replacement. close_on_deletion
+# only matters on destroy, which prevent_destroy blocks anyway.
 
 resource "aws_organizations_account" "management" {
   name      = "codazo-management"
