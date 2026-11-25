@@ -9,9 +9,10 @@ at low spend, and to grow by adding accounts.
   every resource that existed before were imported, so the code describes what
   is live. The one exception, region deny, is a landing zone setting, recorded
   in [decisions.md](docs/decisions.md#two-regions).
-- **No long-lived credentials.** Identity Center for people, read-only by
-  default; no IAM users except break-glass; no root credentials in member
-  accounts; passkeys instead of authenticator codes.
+- **No long-lived credentials on the laptop.** The CLI uses short-lived
+  Identity Center sessions, read-only by default, instead of access keys in
+  `~/.aws/credentials`; no IAM users except break-glass; no root credentials in
+  member accounts; passkeys instead of authenticator codes.
 - **Essential guardrails only:** two regions, org-only and TLS-only S3, no
   public snapshots or AMIs, no IAM users in member accounts, alerts on what
   should never happen, and budgets sized to actual spend.
@@ -71,11 +72,12 @@ org. [`org/`](org/)
 People sign in through IAM Identity Center only, with permissions assigned to
 groups, never to users. Read-only is the default everywhere; admin is a
 separate, short-lived session I pick on purpose, so a plan can never change
-anything. There are no long-lived credentials: member accounts have no root
-credentials at all (centralized root access), and the only IAM user is a
-break-glass user for when Identity Center itself is broken. Every identity that
-matters is protected by passkeys, a YubiKey plus two device passkeys, instead
-of authenticator-app codes. [`identity/`](identity/)
+anything. Nothing long-lived sits on the laptop: the CLI gets short-lived
+sessions from Identity Center, where access keys used to be. Member accounts
+have no root credentials at all (centralized root access), and the only IAM user
+is a break-glass user for when Identity Center itself is broken. Every identity
+that matters is protected by passkeys, a YubiKey plus two device passkeys,
+instead of authenticator-app codes. [`identity/`](identity/)
 
 ### Alerts and cost
 

@@ -102,7 +102,9 @@ inside that key. Leftover delete markers expire, since the lock files leave one
 on every plan in a versioned bucket.
 
 **Why:** there is no other account it naturally belongs to yet. Moving it later
-to an infrastructure account is one `terraform init -migrate-state`.
+to an infrastructure account means a new bucket, a backend edit and
+`-migrate-state` per folder, and the bucket policy extended to the management
+roles: a planned afternoon, not a rebuild.
 
 **Instead:** a separate infrastructure account, or a state bucket per account.
 
@@ -148,8 +150,9 @@ top of access that bucket policies and IAM already control (`.trivyignore`).
 assigned to groups (Admins, ReadOnly, Billing), never directly to users.
 Admin sessions last 1 hour, read-only 8 hours.
 
-**Why:** no long-lived credentials, and access is visible in one place. Control
-Tower's per-account "Admin User" users and direct assignments were removed.
+**Why:** no long-lived credentials on the laptop (short-lived sessions instead
+of access keys), and access is visible in one place. Control Tower's per-account
+"Admin User" users and direct assignments were removed.
 
 ### A read-only permission set that can run plans
 
