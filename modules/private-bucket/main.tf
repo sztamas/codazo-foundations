@@ -1,5 +1,6 @@
 # A private, versioned S3 bucket: SSE-S3, public access blocked, bucket owner owns every object,
-# TLS only, old versions expired. Used for the state bucket and the account data buckets.
+# TLS only, old versions and leftover delete markers expired. Used for the state bucket and the
+# account data buckets.
 
 resource "aws_s3_bucket" "this" {
   bucket = var.name
@@ -66,6 +67,14 @@ resource "aws_s3_bucket_lifecycle_configuration" "this" {
 
     noncurrent_version_expiration {
       noncurrent_days = var.noncurrent_version_expiration_days
+    }
+
+    # Remove a delete marker once no versions are left behind it. Terraform's lock files
+    # leave one on every plan and apply: written, then deleted, in a versioned bucket.
+    # S3 doesn't allow this together with days or date; current-object expiry would need
+    # its own rule.
+    expiration {
+      expired_object_delete_marker = true
     }
 
     abort_incomplete_multipart_upload {
