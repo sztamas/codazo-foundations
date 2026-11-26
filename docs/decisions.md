@@ -40,12 +40,16 @@ result, more code.
 **Decision:** launch the landing zone in the console, then import it and
 everything it made. From then on Terraform owns everything.
 
-**Why:** the console launch creates the log-archive and audit accounts itself.
-Creating them through the API means doing that by hand first.
+**Why:** it's the pragmatic route. The console launch creates the log-archive
+and audit accounts and the IAM roles Control Tower needs. Launching through the
+API, and so from Terraform, means creating all of those by hand first. Importing
+afterwards ends in the same place, everything in code, for far less work.
 
 **Limit:** a few settings stay outside Terraform: region deny (see
-[Two regions](#two-regions)), my own Identity Center user, which Terraform only
-looks up by name, and Identity Center's MFA settings (passkeys only).
+[Two regions](#two-regions)), my own Identity Center user, and Identity Center's
+MFA settings (passkeys only). Terraform only looks my user up by name: it has to
+exist before Terraform can run, and one user that rarely changes isn't worth
+managing in code.
 
 ### One account per purpose, in four OUs
 
