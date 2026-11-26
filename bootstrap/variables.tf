@@ -6,6 +6,6 @@ variable "management_account_id" {
 
   validation {
     condition     = can(regex("^[0-9]{12}$", var.management_account_id))
-    error_message = "Must be a 12-digit AWS account ID."
+    error_message = "management_account_id must be a 12-digit AWS account ID."
   }
 }

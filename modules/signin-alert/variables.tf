@@ -1,5 +1,5 @@
 variable "email" {
-  description = "Address the alerts go to. Confirm the subscription with the token in AWS's email, not its link (docs/operations.md, Break-glass)."
+  description = "Address the alerts go to. Confirm the subscription with the token in AWS's email, not its link (docs/operations.md, Break-glass alert subscription)."
   type        = string
 }
 

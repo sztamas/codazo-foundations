@@ -115,7 +115,7 @@ resource "aws_sns_topic_policy" "this" {
   policy = data.aws_iam_policy_document.topic.json
 }
 
-# Confirm by hand with --authenticate-on-unsubscribe true (docs/operations.md, Break-glass);
+# Confirm by hand with --authenticate-on-unsubscribe true (docs/operations.md, Break-glass alert subscription);
 # otherwise the unsubscribe link in every email can silence the alerts. Terraform can't
 # confirm email subscriptions, so the check below only warns.
 resource "aws_sns_topic_subscription" "email" {
@@ -127,6 +127,6 @@ resource "aws_sns_topic_subscription" "email" {
 check "unsubscribe_needs_auth" {
   assert {
     condition     = aws_sns_topic_subscription.email.confirmation_was_authenticated
-    error_message = "The alert email subscription isn't confirmed with authentication, so its unsubscribe link works for anyone. Re-confirm it with --authenticate-on-unsubscribe true (docs/operations.md, Break-glass)."
+    error_message = "The alert email subscription isn't confirmed with authentication, so its unsubscribe link works for anyone. Re-confirm it with --authenticate-on-unsubscribe true (docs/operations.md, Break-glass alert subscription)."
   }
 }

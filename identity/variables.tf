@@ -36,7 +36,7 @@ variable "group_members" {
 }
 
 variable "agent_email" {
-  description = "Email of the Identity Center agent user (used for its password setup)."
+  description = "Email of the Identity Center agent user: where its password setup and reset emails go."
   type        = string
 
   validation {
