@@ -27,6 +27,15 @@ tfp                          # plan, read-only
 tfa                          # apply, as admin (prints "running as ...")
 ```
 
+Or:
+
+```sh
+tfp -out=next.tfplan         # plan, read-only, saved to a file (gitignored)
+tfa next.tfplan              # apply that plan as admin; no second prompt
+```
+
+Terraform refuses a saved plan as stale if the state changed after it was made.
+
 When a change spans several folders, apply them in dependency order ([How it was
 built, and what depends on what](#how-it-was-built-and-what-depends-on-what)).
 
