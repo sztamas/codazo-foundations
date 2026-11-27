@@ -338,5 +338,11 @@ get their own VPC in Terraform.
   plans (S3 Protection, EKS, Runtime, RDS, Lambda, Malware) off. Check the cost
   estimate on its usage page during the 30-day trial, then keep it in Terraform
   or record why not.
+- [ ] **Readable alert emails:** the sign-in and region alerts arrive as one
+  quoted line under "AWS Notification Message" (raw SNS email from an
+  EventBridge input transformer). Move them to AWS User Notifications
+  (`aws_notifications_*`, `aws_notificationscontacts_email_contact`) in
+  `modules/signin-alert/` for formatted emails with a real subject. Re-run the
+  break-glass test afterwards to check the alert still arrives.
 - **Recurring: test break-glass** every 1 May and 1 November (an email reminder
   arrives); see [operations.md](operations.md#break-glass).
