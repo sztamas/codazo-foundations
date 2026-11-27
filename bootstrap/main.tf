@@ -1,5 +1,5 @@
 # Remote state for every codazo-foundations folder, including this one.
-# Locking uses S3-native lock files (use_lockfile = true), so no DynamoDB table.
+# Locking uses S3-native lock files (use_lockfile = true).
 
 module "tfstate" {
   source = "../modules/private-bucket"
@@ -21,112 +21,94 @@ module "tfstate" {
 data "aws_organizations_organization" "this" {}
 
 locals {
+  # sid names the folder in the statement Sids (letters and digits only).
   member_state = {
-    "accounts/sandbox"  = "codazo-sandbox"
-    "accounts/personal" = "tamas-szabo-personal"
+    "accounts/personal" = { account = "tamas-szabo-personal", sid = "AccountsPersonal" }
+    "accounts/sandbox"  = { account = "codazo-sandbox", sid = "AccountsSandbox" }
   }
 
   account_ids = { for a in data.aws_organizations_organization.this.accounts : a.name => a.id if a.state == "ACTIVE" }
   bucket_arn  = "arn:aws:s3:::codazo-foundations-tfstate"
 
-  # Identity Center role names carry a random suffix and a region in their path.
-  sso_role_arn = {
-    for folder, account in local.member_state : folder => {
-      read_only = "arn:aws:iam::${local.account_ids[account]}:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_ReadOnlyAccess_*"
-      admin     = "arn:aws:iam::${local.account_ids[account]}:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_AdministratorAccess_*"
+  # Per folder: its account, state key, and the Identity Center roles that may reach it.
+  # Role names carry a random suffix and a region in their path, hence the wildcards.
+  state_access = {
+    for folder, m in local.member_state : folder => {
+      sid        = m.sid
+      account_id = local.account_ids[m.account]
+      prefix     = "${folder}/*"
+      state      = "${local.bucket_arn}/${folder}/terraform.tfstate"
+      read_only  = "arn:aws:iam::${local.account_ids[m.account]}:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_ReadOnlyAccess_*"
+      admin      = "arn:aws:iam::${local.account_ids[m.account]}:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_AdministratorAccess_*"
     }
   }
+
+  # The four statements each folder gets; the policy document below writes them out.
+  member_state_statements = concat(
+    [for s in local.state_access : {
+      sid        = "List${s.sid}"
+      actions    = ["s3:ListBucket"]
+      resources  = [local.bucket_arn]
+      account_id = s.account_id
+      roles      = [s.read_only, s.admin]
+      prefix     = s.prefix
+    }],
+    [for s in local.state_access : {
+      sid        = "ReadAndLock${s.sid}"
+      actions    = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+      resources  = ["${s.state}.tflock"]
+      account_id = s.account_id
+      roles      = [s.read_only, s.admin]
+      prefix     = null
+    }],
+    [for s in local.state_access : {
+      sid        = "ReadState${s.sid}"
+      actions    = ["s3:GetObject"]
+      resources  = [s.state]
+      account_id = s.account_id
+      roles      = [s.read_only, s.admin]
+      prefix     = null
+    }],
+    [for s in local.state_access : {
+      sid        = "WriteState${s.sid}"
+      actions    = ["s3:PutObject"]
+      resources  = [s.state]
+      account_id = s.account_id
+      roles      = [s.admin]
+      prefix     = null
+    }],
+  )
 }
 
 data "aws_iam_policy_document" "member_state" {
   dynamic "statement" {
-    for_each = local.member_state
+    for_each = local.member_state_statements
 
     content {
-      sid       = "List${replace(title(replace(statement.key, "/[/-]/", " ")), " ", "")}"
-      actions   = ["s3:ListBucket"]
-      resources = [local.bucket_arn]
+      sid       = statement.value.sid
+      actions   = statement.value.actions
+      resources = statement.value.resources
 
       principals {
         type        = "AWS"
-        identifiers = ["arn:aws:iam::${local.account_ids[statement.value]}:root"]
+        identifiers = ["arn:aws:iam::${statement.value.account_id}:root"]
       }
 
       condition {
         test     = "ArnLike"
         variable = "aws:PrincipalArn"
-        values   = values(local.sso_role_arn[statement.key])
+        values   = statement.value.roles
       }
 
-      condition {
-        test     = "StringLike"
-        variable = "s3:prefix"
-        values   = ["${statement.key}/*"]
-      }
-    }
-  }
+      # Only the List statements limit which prefix can be listed.
+      dynamic "condition" {
+        for_each = statement.value.prefix == null ? [] : [statement.value.prefix]
 
-  dynamic "statement" {
-    for_each = local.member_state
-
-    content {
-      sid     = "ReadAndLock${replace(title(replace(statement.key, "/[/-]/", " ")), " ", "")}"
-      actions = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-      resources = [
-        "${local.bucket_arn}/${statement.key}/terraform.tfstate.tflock",
-      ]
-
-      principals {
-        type        = "AWS"
-        identifiers = ["arn:aws:iam::${local.account_ids[statement.value]}:root"]
-      }
-
-      condition {
-        test     = "ArnLike"
-        variable = "aws:PrincipalArn"
-        values   = values(local.sso_role_arn[statement.key])
-      }
-    }
-  }
-
-  dynamic "statement" {
-    for_each = local.member_state
-
-    content {
-      sid       = "ReadState${replace(title(replace(statement.key, "/[/-]/", " ")), " ", "")}"
-      actions   = ["s3:GetObject"]
-      resources = ["${local.bucket_arn}/${statement.key}/terraform.tfstate"]
-
-      principals {
-        type        = "AWS"
-        identifiers = ["arn:aws:iam::${local.account_ids[statement.value]}:root"]
-      }
-
-      condition {
-        test     = "ArnLike"
-        variable = "aws:PrincipalArn"
-        values   = values(local.sso_role_arn[statement.key])
-      }
-    }
-  }
-
-  dynamic "statement" {
-    for_each = local.member_state
-
-    content {
-      sid       = "WriteState${replace(title(replace(statement.key, "/[/-]/", " ")), " ", "")}"
-      actions   = ["s3:PutObject"]
-      resources = ["${local.bucket_arn}/${statement.key}/terraform.tfstate"]
-
-      principals {
-        type        = "AWS"
-        identifiers = ["arn:aws:iam::${local.account_ids[statement.value]}:root"]
-      }
-
-      condition {
-        test     = "ArnLike"
-        variable = "aws:PrincipalArn"
-        values   = [local.sso_role_arn[statement.key].admin]
+        content {
+          test     = "StringLike"
+          variable = "s3:prefix"
+          values   = [condition.value]
+        }
       }
     }
   }
