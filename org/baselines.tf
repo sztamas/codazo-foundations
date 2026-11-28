@@ -9,6 +9,9 @@
 locals {
   controltower_region = "eu-central-1"
 
+  # Bump with each landing zone upgrade (docs/operations.md, Upgrades).
+  baseline_version = "5.0"
+
   # Catalog ID: the same in every landing zone.
   aws_controltower_baseline_arn = "arn:aws:controltower:${local.controltower_region}::baseline/17BSJV3IGJ2QSGA2"
 
@@ -33,7 +36,7 @@ resource "aws_controltower_baseline" "ou" {
   for_each = local.registered_ous
 
   baseline_identifier = local.aws_controltower_baseline_arn
-  baseline_version    = "5.0"
+  baseline_version    = local.baseline_version
   target_identifier   = each.value
 
   parameters {
