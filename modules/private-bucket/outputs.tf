@@ -1,7 +1,9 @@
 output "id" {
-  value = aws_s3_bucket.this.id
+  description = "Bucket name."
+  value       = aws_s3_bucket.this.id
 }
 
 output "arn" {
-  value = aws_s3_bucket.this.arn
+  description = "Bucket ARN."
+  value       = aws_s3_bucket.this.arn
 }

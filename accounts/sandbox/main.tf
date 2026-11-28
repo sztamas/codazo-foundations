@@ -13,7 +13,3 @@ module "chess_games" {
 
   name = "tsz-chess-games"
 }
-
-output "bucket_name" {
-  value = module.chess_games.id
-}

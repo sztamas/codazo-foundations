@@ -16,7 +16,3 @@ module "personal_files" {
   # Object Lock, replication or AWS Backup on top; losing the bucket means re-uploading.
   noncurrent_version_expiration_days = 365
 }
-
-output "bucket_name" {
-  value = module.personal_files.id
-}
