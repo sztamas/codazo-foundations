@@ -285,7 +285,8 @@ the short name used for folders and profiles.
    re-register its OU. Enrollment also creates an Identity Center "Admin User"
    for the account email with a direct admin assignment: delete both, and don't
    accept the invitation. Unless it's a sandbox, delete its default VPCs in
-   eu-central-1 and us-east-1.
+   eu-central-1 and us-east-1; until they're gone, every plan of its folder
+   warns (`no_default_vpcs`).
 3. **Apply `identity/`.** No code change: every active account gets the ReadOnly
    and Admins assignments. If it will hold non-public data, see Prod as a data
    account in [Guardrails](#guardrails) first.
@@ -298,12 +299,14 @@ the short name used for folders and profiles.
 
 #### Its Terraform folder
 
-Only if Terraform will manage resources inside the account:
+Every member account gets one, if only for the account baseline. log-archive and
+audit are Control Tower's and get none.
 
-1. **Let it reach its state:** add `"accounts/<name>" = "codazo-<name>"` to
-   `local.member_state` in `bootstrap/main.tf` and apply `bootstrap/`. It
-   belongs there because `bootstrap/` owns the state bucket's policy; it looks
-   up the account's ID by name, so the account must exist first (step 1 above).
+1. **Let it reach its state:** add `"accounts/<name>" = { account =
+   "codazo-<name>", sid = "Accounts<Name>" }` to `local.member_state` in
+   `bootstrap/main.tf` and apply `bootstrap/`. It belongs there because
+   `bootstrap/` owns the state bucket's policy; it looks up the account's ID by
+   name, so the account must exist first (step 1 above).
 2. **Create `accounts/<name>/`** with the same backend block as the others (key
    `accounts/<name>/terraform.tfstate`, `workspace_key_prefix =
    "accounts/<name>/env:"`, no `profile`) and `allowed_account_ids =
@@ -318,6 +321,16 @@ Only if Terraform will manage resources inside the account:
    export AWS_PROFILE=<name>-readonly
    export TF_APPLY_PROFILE=<name>-admin
    ```
+
+4. **Call the account baseline** in its `main.tf`, then plan and apply:
+
+   ```hcl
+   module "baseline" {
+     source = "../../modules/account-baseline"
+   }
+   ```
+
+   Only a sandbox sets `keep_default_vpcs = true`.
 
 ### Guardrails
 

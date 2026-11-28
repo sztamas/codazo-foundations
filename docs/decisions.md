@@ -320,6 +320,27 @@ deny. Sandbox keeps all of its own for quick experiments.
 **Why:** nothing should launch into a network nobody designed. Real workloads
 get their own VPC in Terraform.
 
+**Limit:** deleting them stays a manual step when an account is added, since
+Terraform's default-VPC resource adopts a VPC rather than deleting it. The
+account baseline's `no_default_vpcs` check warns in every plan of an account
+folder while one exists, so a forgotten one doesn't go unnoticed.
+
+### An account baseline in every member account
+
+**Decision:** every member account's folder calls `modules/account-baseline`:
+S3 Block Public Access for the whole account, EBS encryption by default in both
+governed regions, and the default-VPC check. Not in management, by choice; its
+only bucket, the state bucket, blocks public access itself. Not in log-archive
+and audit, which are Control Tower's.
+
+**Why:** these are settings of the account, not of any one resource.
+`modules/private-bucket` can't protect a bucket made some other way, and the
+`AWS-GR_ENCRYPTED_VOLUMES` control only reports an unencrypted volume after it
+exists. Both settings are free and change nothing that exists today.
+
+**Instead:** CloudFormation StackSets, which would reach new accounts by
+themselves, but as a second deployment tool next to Terraform.
+
 ## Open items
 
 - [ ] **Check CloudTrail for admin use:** `AWSReservedSSO_AdministratorAccess_…`

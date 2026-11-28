@@ -24,7 +24,9 @@ locals {
   # sid names the folder in the statement Sids (letters and digits only).
   member_state = {
     "accounts/personal" = { account = "tamas-szabo-personal", sid = "AccountsPersonal" }
+    "accounts/prod"     = { account = "codazo-prod", sid = "AccountsProd" }
     "accounts/sandbox"  = { account = "codazo-sandbox", sid = "AccountsSandbox" }
+    "accounts/uat"      = { account = "codazo-uat", sid = "AccountsUat" }
   }
 
   account_ids = { for a in data.aws_organizations_organization.this.accounts : a.name => a.id if a.state == "ACTIVE" }
