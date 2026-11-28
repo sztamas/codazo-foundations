@@ -102,3 +102,16 @@ resource "aws_budgets_budget" "account" {
     }
   }
 }
+
+# A new account gets no budget until it's added to local.account_budgets, and nothing else
+# would say so. A budget for an account that doesn't exist fails the plan already.
+locals {
+  accounts_without_budget = sort(setsubtract(keys(local.account_ids), keys(local.account_budgets)))
+}
+
+check "every_account_has_a_budget" {
+  assert {
+    condition     = length(local.accounts_without_budget) == 0
+    error_message = "No budget for ${join(", ", local.accounts_without_budget)}. Add it to local.account_budgets in billing/budgets.tf."
+  }
+}

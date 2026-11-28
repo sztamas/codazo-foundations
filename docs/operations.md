@@ -291,7 +291,8 @@ the short name used for folders and profiles.
    and Admins assignments. If it will hold non-public data, see Prod as a data
    account in [Guardrails](#guardrails) first.
 4. **Add its budget** to `local.account_budgets` in `billing/budgets.tf` and
-   apply `billing/`.
+   apply `billing/`. Until it's there, every plan of `billing/` warns
+   (`every_account_has_a_budget`).
 5. **Add CLI profiles:** `<name>-readonly` and `<name>-admin` in
    `~/.aws/config`, and `<name>-readonly` in `~/.aws/config-agent`.
 6. **Refresh the tfvars backup** ([After changing a
