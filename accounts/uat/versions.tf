@@ -2,13 +2,9 @@ terraform {
   required_version = "~> 1.11"
 
   # State lives in management with every other folder; the resources live in this account.
-  # The state bucket's policy (bootstrap/) lets this account's own SSO roles reach only this
-  # key, so AWS_PROFILE covers both backend and provider: uat-readonly for plan (via
-  # .envrc), uat-admin for apply.
-  #
-  # workspace_key_prefix keeps workspace listing inside this folder's prefix too. Terraform
-  # lists "<prefix>/" to find workspaces; with the default "env:" that listing would be
-  # denied, which Terraform only tolerates with a warning.
+  # The state bucket policy (local.member_state in bootstrap/main.tf) lets this account's SSO
+  # roles reach only this key; workspace_key_prefix keeps workspace listing inside it too.
+  # Details: docs/operations.md, State.
   backend "s3" {
     bucket               = "codazo-foundations-tfstate"
     key                  = "accounts/uat/terraform.tfstate"

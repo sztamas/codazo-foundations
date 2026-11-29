@@ -114,9 +114,9 @@ landing zone upgrades. It follows [Instructions for Claude
 Code](#instructions-for-claude-code), below. Your part is reviewing each plan
 and running `tfa`, plus:
 
-- **A new account:** apply `org/`, then `identity/` and `billing/`; check in the
-  Control Tower console that the account is enrolled and clean up after
-  enrollment; add the CLI profiles; refresh the tfvars backup.
+- **A new account:** the applies, console checks and profiles in [Adding a
+  member account, in detail](#adding-a-member-account-in-detail) and [Its
+  Terraform folder](#its-terraform-folder).
 - **A landing zone upgrade:** read the release notes first.
 
 ## How it works
@@ -230,8 +230,7 @@ files and stops the commit if one fails:
 - A hook that fixed files in place (fmt, whitespace) fails the commit: review
   the changes, `git add` them and commit again.
 - An accepted trivy finding goes in `.trivyignore`, with a comment saying why.
-- No tflint: `validate` and trivy cover correctness and security, and its AWS
-  ruleset adds little for this repo's resources.
+- No tflint; why is in [decisions.md](decisions.md#pre-commit-hooks-guard-every-commit).
 - `git commit --no-verify` skips the hooks. Don't, unless a hook itself is
   broken.
 

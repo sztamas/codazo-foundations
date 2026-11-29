@@ -1,5 +1,6 @@
-# Email on every console sign-in (successful or not) by root or the break-glass user,
-# and on any region being enabled or disabled, from any enabled region.
+# Email on every console sign-in (successful or not) by root or the break-glass user, on any
+# region being enabled or disabled, and on any IAM user, access key or console password being
+# created or changed in management, from any enabled region.
 
 module "signin_alert" {
   source = "../modules/signin-alert"

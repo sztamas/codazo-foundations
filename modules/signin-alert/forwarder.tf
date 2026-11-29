@@ -1,4 +1,4 @@
-# One rule per other enabled region, forwarding matching events (both alerts) to the central
+# One rule per other enabled region, forwarding matching events (all three alerts) to the central
 # region's default event bus, where the rule in main.tf picks them up.
 # Regions enabled later get a forwarder on the next apply.
 
@@ -54,7 +54,7 @@ resource "aws_cloudwatch_event_rule" "forward" {
 
   region        = each.key
   name          = "${var.name}-forward"
-  description   = "Forward console sign-ins by root or ${join(", ", var.user_names)}, and region changes, to ${local.central_region}"
+  description   = "Forward console sign-ins by root or ${join(", ", var.user_names)}, region changes and IAM user credential changes, to ${local.central_region}"
   event_pattern = local.forward_pattern
 }
 

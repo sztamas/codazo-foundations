@@ -87,7 +87,9 @@ passkeys, a YubiKey plus two device passkeys. [`identity/`](identity/)
 
 Sign-in alerts fire only on what should never happen: a root or break-glass
 sign-in. A separate alert reports any region being enabled or disabled from the
-management account, since only two regions are meant to be in use. I keep alerts
+management account, since only two regions are meant to be in use, and another
+any IAM user, access key or console password being created there, since
+break-glass is meant to be the only IAM user. I keep alerts
 to a minimum because I hate noise, and noisy alerts teach you to ignore them.
 Budgets are sized to actual spend, a few dollars per account. Cost anomaly
 detection is a second net. [`billing/`](billing/)
@@ -115,8 +117,13 @@ That is left to me, so I review and understand each change.
 
 This doesn't rely just on instructions for Claude to behave: Claude runs as its
 own ReadOnly Identity Center user. It has no access to any admin profiles, and
-it runs in a sandbox that stops it reaching files that would give it more rights
-than the ReadOnly profile allows.
+it runs in a sandbox that keeps it away from my credentials.
+
+That setup is a precaution against shooting myself in the foot, not complete
+security. A mistaken command from Claude can't change anything in AWS, but
+Claude can still write code, scripts and hooks that I later run with my own
+credentials, so my review of every change remains the real boundary. Tightening
+the sandbox is an [open item](docs/decisions.md#open-items).
 
 It can read state. That's a compromise worth taking: state has no real secrets
 and should never have them, and being able to run terraform plan has real
@@ -124,8 +131,8 @@ benefits.
 
 ## Read more
 
-- [docs/decisions.md](docs/decisions.md): each decision, why, and what was
-  considered instead.
+- [docs/decisions.md](docs/decisions.md): each decision, why, and the
+  alternatives that were considered.
 - [docs/operations.md](docs/operations.md): how to run it day to day, add an
   account, back up the tfvars and test break-glass.
 

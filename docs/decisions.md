@@ -1,7 +1,8 @@
 # Decisions
 
 Why codazo-foundations looks the way it does. Each entry gives the decision,
-the reason, and what was considered instead. The [README](../README.md) says
+the reason, and, where there was a real alternative, what was considered
+instead. The [README](../README.md) says
 what it is and [operations.md](operations.md) how to operate it; the
 step-by-step build plan is in the private `codazo-notes` repo
 (`aws-organization-plan.md`).
@@ -58,9 +59,8 @@ managing in code.
 
 **Why:** AWS's recommended OU layout, trimmed for one person. Each account is
 its own blast radius and its own budget. Personal files get their own account
-and OU, so they sit outside the company accounts' blast radius. The guardrails
-apply there too, and read-only sessions can list the files but not download
-them.
+and OU, so they sit outside the company accounts' blast radius, with the same
+guardrails.
 
 **Instead:** AWS's fuller layout (Infrastructure, shared services,
 `log-archive-prod`-style names): more accounts than there is anything to put
@@ -102,23 +102,17 @@ billing) and one per member account, each with its own state.
 folders that almost never change, bootstrap and landing-zone, stay out of
 everyday plans.
 
-**Instead:** one big root, where every plan touches everything.
-
 ### State in the management account
 
 **Decision:** one S3 bucket in management, one key per folder, S3-native
 locking (`use_lockfile`, no DynamoDB). Member-account folders reach only their
-own key, through the bucket policy; their backends set
-`workspace_key_prefix = "<folder>/env:"`, so even workspace listing stays
-inside that key. Leftover delete markers expire, since the lock files leave one
-on every plan in a versioned bucket.
+own key, through the bucket policy; how that works is in
+[operations.md](operations.md#state).
 
 **Why:** there is no other account it naturally belongs to yet. Moving it later
 to an infrastructure account means a new bucket, a backend edit and
 `-migrate-state` per folder, and the bucket policy extended to the management
 roles: a planned afternoon, not a rebuild.
-
-**Instead:** a separate infrastructure account, or a state bucket per account.
 
 ### Credentials from the environment, read-only by default
 
@@ -210,8 +204,9 @@ is logging.
 **Limit:** the guards are policies on an admin user, which makes them speed
 bumps. Break-glass could remove them, and since SCPs don't reach management, it
 or the Admins role there could still create an IAM user with keys. The real
-backstop is the alert. Nobody signs in as break-glass without me getting an
-email. The email subscription was confirmed with authentication, so its
+backstop is the alerts. Nobody signs in as break-glass, or creates an IAM user,
+access key or console password in management, without me getting an email.
+The email subscription was confirmed with authentication, so its
 unsubscribe link doesn't work, and a check in Terraform warns if that is ever
 undone.
 
@@ -235,8 +230,12 @@ management (where break-glass lives) is outside SCPs anyway.
 break-glass. Nothing alerts on admin sessions through Identity Center or on
 `sts:AssumeRoot`. A separate alert reports any region being enabled or
 disabled from the management account, since only two regions are meant to be
-in use. Changes made inside member accounts aren't watched: only I hold admin
-there, and region deny blocks using any other region anyway.
+in use. A third reports any IAM user, access key or console password created or
+changed in management (`CreateUser`, `CreateAccessKey`, `CreateLoginProfile`,
+`UpdateLoginProfile`): break-glass is the only IAM user, and SCPs don't reach
+management, so this is how a stolen admin session would make itself permanent.
+Changes made inside member accounts aren't watched: only I hold admin there,
+region deny blocks using any other region, and an SCP blocks IAM users.
 
 **Why:** there is one admin, so every admin session is expected, and an email
 on each `tfa` would soon be ignored. AssumeRoot can only be called from
@@ -266,9 +265,15 @@ in ReadOnly and nothing else. It has its own sso-session and config file, and
 runs inside the Claude Code sandbox, which can read only the agent's token.
 
 **Why:** with one shared `aws sso login`, any process on the Mac could use
-every role I have, admin included. With its own identity, the agent can't
-apply, so I don't have to trust it not to. I review its changes and run every
-apply myself.
+every role I have, admin included. With its own identity, nothing the agent
+runs can change anything in AWS. I review its changes and run every apply
+myself.
+
+**Limit:** this guards against mistakes, not against an agent that misbehaves.
+It can still write files that I later run with my own credentials: Terraform
+code, provider binaries and lock files, `scripts/`, the pre-commit hooks. My
+review of each change is the real boundary; tightening the sandbox is an
+[open item](#open-items).
 
 **Known compromise:** the agent can read every state file in the state bucket,
 so it sees the account IDs and emails that are kept out of git. That is the
@@ -277,7 +282,7 @@ secrets: the break-glass password and passkeys were set by hand and never
 reach it.
 
 **Instead:** deny rules on reading `*.tfvars` and state: they would break plans,
-and the identity and sandbox are the real boundary.
+and the identity and sandbox are what keep the agent's credentials read-only.
 
 ## Guardrails
 
@@ -345,11 +350,15 @@ themselves, but as a second deployment tool next to Terraform.
 
 - [ ] **Check CloudTrail for admin use:** `AWSReservedSSO_AdministratorAccess_…`
   sessions should appear only when I meant to act as admin.
-- [ ] **Prod as a data account:** when prod stores anything that isn't public
-  (customer data, backups, exports), add `codazo-prod` to `local.data_accounts`
-  in `identity/identity_center.tf` and apply `identity/`. First widen
-  `NoDataReadsInDataAccounts` to the services that hold the data (DynamoDB,
-  Logs, SSM...): it covers only S3 today.
+- [ ] **Tighten the agent's sandbox:** review what the agent can write that I
+  later run with admin credentials, and take it out of the sandbox's write
+  access: `.terraform/` folders, lock files and `~/.terraform.d` (Terraform uses
+  its `plugins/` folder as a local provider mirror), `scripts/`,
+  `.pre-commit-config.yaml` and `.envrc`. Also consider giving the agent its own
+  `TF_DATA_DIR` and plugin cache, setting `provider_installation { direct {} }`
+  in `~/.terraformrc`, and applying only saved plans.
+- [ ] **Prod as a data account:** when prod stores anything that isn't public;
+  the steps are in [operations.md](operations.md#guardrails).
 - [ ] **Delegated Identity Center administration:** not yet, on purpose. With
   one administrator and no shared-services account, there is nowhere better to
   put it. Worth it once someone else manages access, CI applies `identity/`,
@@ -366,4 +375,4 @@ themselves, but as a second deployment tool next to Terraform.
   `modules/signin-alert/` for formatted emails with a real subject. Re-run the
   break-glass test afterwards to check the alert still arrives.
 - **Recurring: test break-glass** every 1 May and 1 November (an email reminder
-  arrives); see [operations.md](operations.md#break-glass).
+  arrives); see [operations.md](operations.md#testing-break-glass-twice-a-year).

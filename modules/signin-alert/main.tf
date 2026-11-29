@@ -1,10 +1,12 @@
 # Central alerts: EventBridge rules -> SNS topic -> email, in the provider's region.
 #  - console sign-in by root or the listed IAM users (successful or not)
 #  - a region enabled or disabled, for this account or a member (account:EnableRegion/DisableRegion)
+#  - an IAM user, access key or console password created or changed in this account
 # EventBridge gets these CloudTrail events only while a trail is logging; here that is
 # Control Tower's organization trail. They are logged in different regions (root sign-ins in
 # us-east-1, us-east-2 or us-west-2, IAM-user sign-ins depending on the endpoint, region
-# changes in us-east-1), so forwarder.tf sends matches from every other enabled region here.
+# changes and IAM calls in us-east-1), so forwarder.tf sends matches from every other enabled
+# region here.
 
 locals {
   signin_pattern = {
@@ -26,8 +28,22 @@ locals {
     }
   }
 
-  event_pattern   = jsonencode(local.signin_pattern)
-  forward_pattern = jsonencode({ "$or" = [local.signin_pattern, local.region_change_pattern] })
+  # Break-glass is meant to be the only IAM user, and SCPs don't reach this account, so any of
+  # these is either a deliberate change or a stolen admin session making itself permanent.
+  iam_credentials_pattern = {
+    source        = ["aws.iam"]
+    "detail-type" = ["AWS API Call via CloudTrail"]
+    detail = {
+      eventName = ["CreateUser", "CreateAccessKey", "CreateLoginProfile", "UpdateLoginProfile"]
+    }
+  }
+
+  event_pattern = jsonencode(local.signin_pattern)
+  forward_pattern = jsonencode({ "$or" = [
+    local.signin_pattern,
+    local.region_change_pattern,
+    local.iam_credentials_pattern,
+  ] })
 }
 
 resource "aws_cloudwatch_event_rule" "this" {
@@ -81,6 +97,31 @@ resource "aws_cloudwatch_event_target" "region_change" {
   }
 }
 
+resource "aws_cloudwatch_event_rule" "iam_credentials" {
+  name          = "${var.name}-iam-credentials"
+  description   = "An IAM user, access key or console password created or changed in this account"
+  event_pattern = jsonencode(local.iam_credentials_pattern)
+}
+
+resource "aws_cloudwatch_event_target" "iam_credentials" {
+  rule = aws_cloudwatch_event_rule.iam_credentials.name
+  arn  = aws_sns_topic.this.arn
+
+  # userName is missing when a caller creates an access key for itself.
+  input_transformer {
+    input_paths = {
+      account = "$.account"
+      action  = "$.detail.eventName"
+      error   = "$.detail.errorCode"
+      ip      = "$.detail.sourceIPAddress"
+      time    = "$.time"
+      user    = "$.detail.requestParameters.userName"
+      who     = "$.detail.userIdentity.arn"
+    }
+    input_template = "\"IAM <action> in account <account> for user <user> (empty: the caller itself), by <who> from <ip> at <time>. Error code, if it failed: <error>.\""
+  }
+}
+
 # No KMS on the topic: EventBridge can't publish to a topic encrypted with the AWS-managed SNS key.
 resource "aws_sns_topic" "this" {
   name = var.name
@@ -105,6 +146,7 @@ data "aws_iam_policy_document" "topic" {
       values = [
         aws_cloudwatch_event_rule.this.arn,
         aws_cloudwatch_event_rule.region_change.arn,
+        aws_cloudwatch_event_rule.iam_credentials.arn,
       ]
     }
   }
