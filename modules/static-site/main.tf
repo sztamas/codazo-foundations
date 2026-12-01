@@ -3,8 +3,9 @@
 # the CT.S3.PV.4 resource control policy, which lets in only principals inside the
 # organization and AWS service principals such as CloudFront's.
 #
-# For now it serves on the distribution's own *.cloudfront.net domain. A custom domain
-# and its ACM certificate (us-east-1) come next.
+# It serves on the distribution's own *.cloudfront.net domain. With domain_names set,
+# it also gets an ACM certificate for them, validated through DNS records added by
+# hand where the domain's DNS is hosted.
 
 module "bucket" {
   source = "../private-bucket"
@@ -36,6 +37,21 @@ locals {
       }
     }]
   })
+}
+
+# CloudFront takes certificates only from us-east-1. ACM renews it automatically
+# while the validation records stay in DNS.
+resource "aws_acm_certificate" "this" {
+  count = length(var.domain_names) > 0 ? 1 : 0
+
+  region                    = "us-east-1"
+  domain_name               = var.domain_names[0]
+  subject_alternative_names = slice(var.domain_names, 1, length(var.domain_names))
+  validation_method         = "DNS"
+
+  lifecycle {
+    create_before_destroy = true
+  }
 }
 
 resource "aws_cloudfront_origin_access_control" "this" {

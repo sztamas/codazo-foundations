@@ -8,6 +8,12 @@ variable "comment" {
   type        = string
 }
 
+variable "domain_names" {
+  description = "Custom domain names for the site; the first is the certificate's main name. Empty: no certificate."
+  type        = list(string)
+  default     = []
+}
+
 variable "noindex" {
   description = "Send X-Robots-Tag: noindex with every response, so search engines leave the site out. For non-production copies."
   type        = bool

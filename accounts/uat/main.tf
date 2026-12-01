@@ -8,7 +8,8 @@ module "baseline" {
 module "tamas_szabo_com" {
   source = "../../modules/static-site"
 
-  bucket_name = "tamas-szabo-com-uat"
-  comment     = "tamas-szabo.com (UAT)"
-  noindex     = true # a copy of the public site; search engines should list only prod
+  bucket_name  = "tamas-szabo-com-uat"
+  comment      = "tamas-szabo.com (UAT)"
+  domain_names = ["uat.tamas-szabo.com"]
+  noindex      = true # a copy of the public site; search engines should list only prod
 }
