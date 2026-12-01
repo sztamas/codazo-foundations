@@ -11,3 +11,8 @@ AWS-0132
 # reminders, no secrets, and delivers them by plain email anyway. Encrypting it
 # would need a CMK whose policy lets EventBridge and Scheduler publish.
 AWS-0095
+
+# CloudFront distribution without a WAF web ACL (modules/static-site). The sites are
+# static files from a private bucket: there is no application behind them to attack,
+# and a web ACL costs $5/month plus rules, more than the whole account's budget.
+AWS-0011

@@ -346,6 +346,45 @@ exists. Both settings are free and change nothing that exists today.
 **Instead:** CloudFormation StackSets, which would reach new accounts by
 themselves, but as a second deployment tool next to Terraform.
 
+## Workloads
+
+### Infrastructure here, content in its own repos
+
+**Decision:** workload infrastructure lives in the account folders of this repo
+(`accounts/uat`, `accounts/prod`), built from shared modules. The repos for
+tamas-szabo.com and its demo apps hold only content and its build, and deploy it
+into the buckets made here.
+
+**Why:** one place for everything that exists in AWS, with the state, profiles
+and checks already set up for it. Content changes far more often than
+infrastructure, and a blog post shouldn't need a Terraform plan.
+
+**Instead:** a Terraform root inside each workload repo. More state keys and
+profiles to manage, and infrastructure spread across repos.
+
+### Static sites: private S3 behind CloudFront
+
+**Decision:** `modules/static-site`: a private bucket read only by its own
+CloudFront distribution through origin access control. No S3 website hosting.
+A CloudFront Function serves `index.html` for directory paths and redirects
+`/app` to `/app/`. The same module in uat and prod, so UAT is a real copy of prod.
+
+**Why:** the bucket stays private, which the account baseline and the
+`CT.S3.PV.4` resource control policy require anyway. A CloudFront Function, not
+Lambda@Edge: it is enough for URL rewrites, is cheaper, and has no replicas in
+regions that region deny blocks.
+
+**Limit:** no WAF (`.trivyignore`): static files have nothing behind them to
+protect, and a web ACL would cost more than the account's budget.
+
+### DNS stays at Porkbun
+
+**Decision:** tamas-szabo.com's DNS stays at Porkbun for now. Certificate
+validation records and the site records are added there by hand.
+
+**Why:** smallest change; mail (Zoho) and everything else keep working as they
+are. Whether to move to Route 53 is an [open item](#open-items).
+
 ## Open items
 
 - [ ] **Check CloudTrail for admin use:** `AWSReservedSSO_AdministratorAccess_…`
@@ -374,5 +413,9 @@ themselves, but as a second deployment tool next to Terraform.
   (`aws_notifications_*`, `aws_notificationscontacts_email_contact`) in
   `modules/signin-alert/` for formatted emails with a real subject. Re-run the
   break-glass test afterwards to check the alert still arrives.
+- [ ] **tamas-szabo.com DNS:** decide whether to move the zone from Porkbun to
+  Route 53 ($0.50/month), so certificate validation and site records are in
+  Terraform. If so, the zone goes in prod, with `uat.tamas-szabo.com`
+  delegated to a zone in uat. Copy the Zoho MX, SPF and DKIM records first.
 - **Recurring: test break-glass** every 1 May and 1 November (an email reminder
   arrives); see [operations.md](operations.md#testing-break-glass-twice-a-year).

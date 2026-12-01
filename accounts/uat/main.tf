@@ -1,6 +1,13 @@
-# codazo-uat: staging. No workloads yet; for now this folder holds only the account
-# baseline.
+# codazo-uat: staging. Every change is deployed and checked here before it goes to prod.
 
 module "baseline" {
   source = "../../modules/account-baseline"
+}
+
+# tamas-szabo.com, UAT copy. Content is deployed from the site and demo-app repos.
+module "tamas_szabo_com" {
+  source = "../../modules/static-site"
+
+  bucket_name = "tamas-szabo-com-uat"
+  comment     = "tamas-szabo.com (UAT)"
 }
