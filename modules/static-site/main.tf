@@ -77,7 +77,7 @@ resource "aws_cloudfront_origin_access_control" "this" {
 
 resource "aws_cloudfront_function" "index_rewrite" {
   name    = "${var.bucket_name}-index-rewrite"
-  comment = "index.html for directory paths, trailing-slash redirects"
+  comment = "index.html for directory paths, trailing-slash and www redirects"
   runtime = "cloudfront-js-2.0"
   publish = true
   code    = file("${path.module}/index-rewrite.js")
