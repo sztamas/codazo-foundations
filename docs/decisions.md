@@ -377,6 +377,22 @@ regions that region deny blocks.
 **Limit:** no WAF (`.trivyignore`): static files have nothing behind them to
 protect, and a web ACL would cost more than the account's budget.
 
+### UAT stays out of search engines
+
+**Decision:** UAT sends `X-Robots-Tag: noindex` with every response (the
+module's `noindex`). The module has its own response headers policy, with the
+same security headers as AWS's managed one plus this header where it's on.
+Prod uses the same policy without it.
+
+**Why:** UAT is a full copy of the public site, and search engines should list
+only prod. A header, set in the infrastructure, covers every file, the demo
+apps included, and no content deploy can remove it. A distribution takes only
+one response headers policy, and a managed one can't be extended.
+
+**Instead:** a `robots.txt` that disallows everything. It stops crawling, but a
+disallowed URL can still be listed when other sites link to it, and it is
+content that a site deploy could overwrite.
+
 ### DNS stays at Porkbun
 
 **Decision:** tamas-szabo.com's DNS stays at Porkbun for now. Certificate

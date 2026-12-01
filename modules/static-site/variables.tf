@@ -7,3 +7,9 @@ variable "comment" {
   description = "Distribution comment, shown in the CloudFront console."
   type        = string
 }
+
+variable "noindex" {
+  description = "Send X-Robots-Tag: noindex with every response, so search engines leave the site out. For non-production copies."
+  type        = bool
+  default     = false
+}

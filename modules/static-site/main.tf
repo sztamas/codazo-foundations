@@ -12,28 +12,30 @@ module "bucket" {
   name                               = var.bucket_name
   noncurrent_version_expiration_days = 30
 
-  additional_policy_documents = [data.aws_iam_policy_document.cloudfront_read.json]
+  additional_policy_documents = [local.cloudfront_read_policy]
 }
 
 # Only this distribution may read, and only objects: no s3:ListBucket, so a missing
 # file returns 403 rather than revealing what exists.
-data "aws_iam_policy_document" "cloudfront_read" {
-  statement {
-    sid       = "CloudFrontRead"
-    actions   = ["s3:GetObject"]
-    resources = ["arn:aws:s3:::${var.bucket_name}/*"]
-
-    principals {
-      type        = "Service"
-      identifiers = ["cloudfront.amazonaws.com"]
-    }
-
-    condition {
-      test     = "StringEquals"
-      variable = "AWS:SourceArn"
-      values   = [aws_cloudfront_distribution.this.arn]
-    }
-  }
+#
+# jsonencode, not an aws_iam_policy_document data source: a data source that refers
+# to the distribution is read only at apply time whenever the distribution has a
+# change pending, so every such plan showed the bucket policy as replaced by an
+# unknown value, though its content never changed.
+locals {
+  cloudfront_read_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "CloudFrontRead"
+      Effect    = "Allow"
+      Principal = { Service = "cloudfront.amazonaws.com" }
+      Action    = "s3:GetObject"
+      Resource  = "arn:aws:s3:::${var.bucket_name}/*"
+      Condition = {
+        StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.this.arn }
+      }
+    }]
+  })
 }
 
 resource "aws_cloudfront_origin_access_control" "this" {
@@ -52,13 +54,57 @@ resource "aws_cloudfront_function" "index_rewrite" {
   code    = file("${path.module}/index-rewrite.js")
 }
 
-# AWS managed policies, looked up by name rather than by ID.
+# AWS managed policy, looked up by name rather than by ID.
 data "aws_cloudfront_cache_policy" "optimized" {
   name = "Managed-CachingOptimized"
 }
 
-data "aws_cloudfront_response_headers_policy" "security_headers" {
-  name = "Managed-SecurityHeadersPolicy"
+# The same security headers as AWS's Managed-SecurityHeadersPolicy, in a policy of our
+# own: a distribution takes only one response headers policy, and a managed one can't
+# have headers added to it. noindex adds X-Robots-Tag for copies that search engines
+# should leave out.
+resource "aws_cloudfront_response_headers_policy" "this" {
+  name    = "${var.bucket_name}-headers"
+  comment = var.noindex ? "Security headers, plus X-Robots-Tag: noindex" : "Security headers"
+
+  security_headers_config {
+    content_type_options {
+      override = true
+    }
+
+    frame_options {
+      frame_option = "SAMEORIGIN"
+      override     = false
+    }
+
+    referrer_policy {
+      referrer_policy = "strict-origin-when-cross-origin"
+      override        = false
+    }
+
+    strict_transport_security {
+      access_control_max_age_sec = 31536000
+      override                   = false
+    }
+
+    xss_protection {
+      protection = true
+      mode_block = true
+      override   = false
+    }
+  }
+
+  dynamic "custom_headers_config" {
+    for_each = var.noindex ? [1] : []
+
+    content {
+      items {
+        header   = "X-Robots-Tag"
+        value    = "noindex"
+        override = true
+      }
+    }
+  }
 }
 
 resource "aws_cloudfront_distribution" "this" {
@@ -82,7 +128,7 @@ resource "aws_cloudfront_distribution" "this" {
     cached_methods             = ["GET", "HEAD"]
     compress                   = true
     cache_policy_id            = data.aws_cloudfront_cache_policy.optimized.id
-    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security_headers.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.this.id
 
     function_association {
       event_type   = "viewer-request"

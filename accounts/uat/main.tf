@@ -10,4 +10,5 @@ module "tamas_szabo_com" {
 
   bucket_name = "tamas-szabo-com-uat"
   comment     = "tamas-szabo.com (UAT)"
+  noindex     = true # a copy of the public site; search engines should list only prod
 }
