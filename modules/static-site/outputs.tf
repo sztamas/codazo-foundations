@@ -22,6 +22,11 @@ output "certificate_validation_records" {
   ])
 }
 
+output "url" {
+  description = "Where the site is served: the first domain name once it's served, otherwise the cloudfront.net domain."
+  value       = var.serve_domain_names ? "https://${var.domain_names[0]}" : "https://${aws_cloudfront_distribution.this.domain_name}"
+}
+
 output "distribution_domain_name" {
   description = "The distribution's *.cloudfront.net domain name."
   value       = aws_cloudfront_distribution.this.domain_name

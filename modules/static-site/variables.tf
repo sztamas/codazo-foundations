@@ -14,6 +14,17 @@ variable "domain_names" {
   default     = []
 }
 
+variable "serve_domain_names" {
+  description = "Serve the site on domain_names, with their certificate. Turn on once the certificate is issued, after its validation records are in DNS."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.serve_domain_names || length(var.domain_names) > 0
+    error_message = "serve_domain_names needs domain_names."
+  }
+}
+
 variable "noindex" {
   description = "Send X-Robots-Tag: noindex with every response, so search engines leave the site out. For non-production copies."
   type        = bool

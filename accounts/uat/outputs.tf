@@ -13,7 +13,12 @@ output "tamas_szabo_com_certificate_validation" {
   value       = module.tamas_szabo_com.certificate_validation_records
 }
 
+output "tamas_szabo_com_cloudfront_domain" {
+  description = "The distribution's own domain: the target of the uat CNAME at Porkbun. It serves the site too."
+  value       = module.tamas_szabo_com.distribution_domain_name
+}
+
 output "tamas_szabo_com_url" {
-  description = "Where the UAT site is served until it gets its own domain."
-  value       = "https://${module.tamas_szabo_com.distribution_domain_name}"
+  description = "Where the UAT site is served."
+  value       = module.tamas_szabo_com.url
 }

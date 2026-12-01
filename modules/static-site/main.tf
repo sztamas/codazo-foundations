@@ -5,7 +5,8 @@
 #
 # It serves on the distribution's own *.cloudfront.net domain. With domain_names set,
 # it also gets an ACM certificate for them, validated through DNS records added by
-# hand where the domain's DNS is hosted.
+# hand where the domain's DNS is hosted. Once the certificate is issued,
+# serve_domain_names attaches it and the names to the distribution.
 
 module "bucket" {
   source = "../private-bucket"
@@ -52,6 +53,17 @@ resource "aws_acm_certificate" "this" {
   lifecycle {
     create_before_destroy = true
   }
+}
+
+# Waits until ACM has issued the certificate, so the distribution never gets one that
+# isn't valid yet. A separate switch, not part of domain_names: on a new certificate it
+# would hold the apply until someone adds the validation records, which only the
+# finished apply's outputs show.
+resource "aws_acm_certificate_validation" "this" {
+  count = var.serve_domain_names ? 1 : 0
+
+  region          = "us-east-1"
+  certificate_arn = aws_acm_certificate.this[0].arn
 }
 
 resource "aws_cloudfront_origin_access_control" "this" {
@@ -126,6 +138,7 @@ resource "aws_cloudfront_response_headers_policy" "this" {
 resource "aws_cloudfront_distribution" "this" {
   enabled             = true
   comment             = var.comment
+  aliases             = var.serve_domain_names ? var.domain_names : []
   default_root_object = "index.html"
   http_version        = "http2and3"
   is_ipv6_enabled     = true
@@ -158,7 +171,12 @@ resource "aws_cloudfront_distribution" "this" {
     }
   }
 
+  # The *.cloudfront.net domain keeps CloudFront's own certificate either way. SNI only:
+  # a dedicated-IP certificate costs $600/month.
   viewer_certificate {
-    cloudfront_default_certificate = true
+    cloudfront_default_certificate = !var.serve_domain_names
+    acm_certificate_arn            = var.serve_domain_names ? aws_acm_certificate_validation.this[0].certificate_arn : null
+    ssl_support_method             = var.serve_domain_names ? "sni-only" : null
+    minimum_protocol_version       = var.serve_domain_names ? "TLSv1.2_2021" : null
   }
 }
