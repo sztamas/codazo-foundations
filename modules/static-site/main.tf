@@ -17,8 +17,9 @@ module "bucket" {
   additional_policy_documents = [local.cloudfront_read_policy]
 }
 
-# Only this distribution may read, and only objects: no s3:ListBucket, so a missing
-# file returns 403 rather than revealing what exists.
+# Only this distribution may read, and only objects: no s3:ListBucket, so the bucket
+# can never return a listing of its files. Without it, S3 answers a missing file with
+# 403, which the distribution shows as the site's 404 page.
 #
 # jsonencode, not an aws_iam_policy_document data source: a data source that refers
 # to the distribution is read only at apply time whenever the distribution has a
@@ -163,6 +164,17 @@ resource "aws_cloudfront_distribution" "this" {
       event_type   = "viewer-request"
       function_arn = aws_cloudfront_function.index_rewrite.arn
     }
+  }
+
+  # A missing file comes back from S3 as 403 (see the bucket policy). Show it as a 404,
+  # with the site's own page instead of S3's XML. CloudFront can only change the status
+  # when it serves a page, so the bucket must hold /404.html. The page is served at
+  # whatever URL was requested, so its links and assets need absolute paths.
+  custom_error_response {
+    error_code            = 403
+    response_code         = 404
+    response_page_path    = "/404.html"
+    error_caching_min_ttl = 60
   }
 
   restrictions {

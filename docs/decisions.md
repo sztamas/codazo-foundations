@@ -393,6 +393,24 @@ one response headers policy, and a managed one can't be extended.
 disallowed URL can still be listed when other sites link to it, and it is
 content that a site deploy could overwrite.
 
+### Missing pages: S3's 403 shown as a 404 page
+
+**Decision:** the distribution turns S3's 403 into a 404 status and serves the
+site's `/404.html`. CloudFront still may only read objects, not list the bucket.
+
+**Why:** without `s3:ListBucket`, S3 answers a missing object with 403
+`AccessDenied` XML, which is what visitors with a stale link would see. A
+custom error response is the only way to change that status, and it needs a
+page to serve, so every site deploy must include `/404.html`.
+
+**Limit:** a real 403, say from a broken origin access control, also shows as a
+404. The bucket never serves anything a visitor may not see, so this only costs
+a clearer error while debugging.
+
+**Instead:** granting CloudFront `s3:ListBucket`. S3 would then return a real
+404, but still as raw XML, and a request that ever reached the bucket's root
+would return a listing of every file in it.
+
 ### DNS stays at Porkbun
 
 **Decision:** tamas-szabo.com's DNS stays at Porkbun for now. Certificate
