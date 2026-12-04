@@ -22,3 +22,8 @@ output "tamas_szabo_com_url" {
   description = "Where tamas-szabo.com is served."
   value       = module.tamas_szabo_com.url
 }
+
+output "tamas_szabo_com_site_deploy_role_arn" {
+  description = "Role the tamas-szabo.com repo's workflow assumes to deploy to prod (role-to-assume)."
+  value       = module.tamas_szabo_com_site_deploy.role_arn
+}
