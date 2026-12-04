@@ -423,10 +423,11 @@ invalidate the distribution, nothing else.
 the least they need. GitHub signs a token for each workflow run and AWS trades
 it for credentials that last an hour at most. No access key exists to leak, and
 the SCP wouldn't allow one anyway. Checking the branch in the trust policy
-means a pull request, another branch or a fork can't deploy. Where a repo's
-tokens use GitHub's immutable subject format (newer repos do), the trust policy
-also checks the owner's and the repo's numeric IDs, so a repo deleted and
-recreated under the same name can't deploy either.
+means a pull request, another branch or a fork can't deploy. The trust policy
+also checks the owner's and the repo's numeric IDs, from GitHub's immutable
+subject format, so a repo deleted and recreated under the same name can't
+deploy either. Repos created before GitHub made that format the default are
+switched to it before they get a role, so every role trusts the same format.
 
 **Instead:** access keys in GitHub secrets, which the SCP denies in member
 accounts. Or one shared deploy role for all repos, which would let a demo app's

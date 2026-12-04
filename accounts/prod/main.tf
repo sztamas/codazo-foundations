@@ -32,7 +32,7 @@ module "tamas_szabo_com_site_deploy" {
   name              = "tamas-szabo-com-site-deploy"
   oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
   repository        = "sztamas/tamas-szabo.com"
-  repository_ids    = { owner = 973139, repo = 1481793453 } # its tokens use GitHub's immutable subject format
+  repository_ids    = { owner = 973139, repo = 1481793453 }
   branch            = "main"
   bucket_name       = module.tamas_szabo_com.bucket_name
   deny_prefixes     = ["demos/*/*"]

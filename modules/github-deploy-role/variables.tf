@@ -18,13 +18,17 @@ variable "repository" {
   }
 }
 
+# The repo must use GitHub's immutable OIDC subject format; the role trusts no other.
+# Check, and switch an older repo over (one-way):
+#   gh api repos/OWNER/REPO/actions/oidc/customization/sub
+#   gh api -X PUT repos/OWNER/REPO/actions/oidc/customization/sub -F use_default=true -F use_immutable_subject=true
+# The GET's sub_claim_prefix, repo:OWNER@OWNER_ID/REPO@REPO_ID, shows both IDs.
 variable "repository_ids" {
-  description = "GitHub's numeric owner and repository IDs, for repos whose OIDC tokens use the immutable subject format (repo:owner@ID/name@ID). Null: the classic format (repo:owner/name)."
+  description = "GitHub's numeric owner and repository IDs, as in the repo's OIDC subject: repo:owner@OWNER_ID/name@REPO_ID."
   type = object({
     owner = number
     repo  = number
   })
-  default = null
 }
 
 variable "branch" {
