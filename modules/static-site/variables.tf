@@ -26,7 +26,7 @@ variable "serve_domain_names" {
 }
 
 variable "noindex" {
-  description = "Send X-Robots-Tag: noindex with every response, so search engines leave the site out. For non-production copies."
+  description = "Send X-Robots-Tag: noindex, nofollow with every response, so search engines leave the site out. For non-production copies."
   type        = bool
   default     = false
 }

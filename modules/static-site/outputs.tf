@@ -8,6 +8,11 @@ output "distribution_id" {
   value       = aws_cloudfront_distribution.this.id
 }
 
+output "distribution_arn" {
+  description = "CloudFront distribution ARN, for IAM policies that may invalidate it."
+  value       = aws_cloudfront_distribution.this.arn
+}
+
 output "certificate_validation_records" {
   description = "DNS records that prove control of the domain names to ACM, to add where the domain's DNS is hosted. Empty without domain_names."
   value = flatten([

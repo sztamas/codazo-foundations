@@ -14,3 +14,26 @@ module "tamas_szabo_com" {
   serve_domain_names = true
   noindex            = true # a copy of the public site; search engines should list only prod
 }
+
+# GitHub Actions sign in to this account through OpenID Connect: each workflow run gets
+# short-lived credentials for one role, and no access keys exist. AWS checks GitHub's
+# certificate itself, so no thumbprint is needed.
+resource "aws_iam_openid_connect_provider" "github" {
+  url            = "https://token.actions.githubusercontent.com"
+  client_id_list = ["sts.amazonaws.com"]
+}
+
+# The tamas-szabo.com repo deploys the Hugo site here from next_release. Everything in
+# the bucket except the demo apps: each app's own repo deploys demos/<name>/, while the
+# site owns the /demos/ list page itself, so only demos/*/* is denied.
+module "tamas_szabo_com_site_deploy" {
+  source = "../../modules/github-deploy-role"
+
+  name              = "tamas-szabo-com-site-deploy"
+  oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  repository        = "sztamas/tamas-szabo.com"
+  branch            = "next_release"
+  bucket_name       = module.tamas_szabo_com.bucket_name
+  deny_prefixes     = ["demos/*/*"]
+  distribution_arn  = module.tamas_szabo_com.distribution_arn
+}

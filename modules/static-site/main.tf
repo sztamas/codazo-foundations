@@ -94,7 +94,7 @@ data "aws_cloudfront_cache_policy" "optimized" {
 # should leave out.
 resource "aws_cloudfront_response_headers_policy" "this" {
   name    = "${var.bucket_name}-headers"
-  comment = var.noindex ? "Security headers, plus X-Robots-Tag: noindex" : "Security headers"
+  comment = var.noindex ? "Security headers, plus X-Robots-Tag: noindex, nofollow" : "Security headers"
 
   security_headers_config {
     content_type_options {
@@ -129,7 +129,7 @@ resource "aws_cloudfront_response_headers_policy" "this" {
     content {
       items {
         header   = "X-Robots-Tag"
-        value    = "noindex"
+        value    = "noindex, nofollow"
         override = true
       }
     }

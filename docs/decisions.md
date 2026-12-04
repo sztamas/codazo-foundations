@@ -379,8 +379,8 @@ protect, and a web ACL would cost more than the account's budget.
 
 ### UAT stays out of search engines
 
-**Decision:** UAT sends `X-Robots-Tag: noindex` with every response (the
-module's `noindex`). The module has its own response headers policy, with the
+**Decision:** UAT sends `X-Robots-Tag: noindex, nofollow` with every response
+(the module's `noindex`). The module has its own response headers policy, with the
 same security headers as AWS's managed one plus this header where it's on.
 Prod uses the same policy without it.
 
@@ -410,6 +410,39 @@ a clearer error while debugging.
 **Instead:** granting CloudFront `s3:ListBucket`. S3 would then return a real
 404, but still as raw XML, and a request that ever reached the bucket's root
 would return a listing of every file in it.
+
+### Content repos deploy through GitHub OIDC roles
+
+**Decision:** each account that receives deploys has a GitHub OIDC provider, and
+each content repo gets its own role from `modules/github-deploy-role`. Only
+workflow runs on one branch of that repo can assume it: `next_release` in UAT,
+`main` in prod. The role can sync files into its part of the bucket and
+invalidate the distribution, nothing else.
+
+**Why:** these are the first non-human identities that can write, so they get
+the least they need. GitHub signs a token for each workflow run and AWS trades
+it for credentials that last an hour at most. No access key exists to leak, and
+the SCP wouldn't allow one anyway. Checking the branch in the trust policy
+means a pull request, another branch or a fork can't deploy.
+
+**Instead:** access keys in GitHub secrets, which the SCP denies in member
+accounts. Or one shared deploy role for all repos, which would let a demo app's
+workflow overwrite the site.
+
+### The site and the demo apps share a bucket, split by prefix
+
+**Decision:** the Hugo site owns everything in the bucket except `demos/*/*`,
+and each demo app owns `demos/<name>/`. The site's role has an explicit deny on
+`demos/*/*`, and its sync excludes the same pattern, which also keeps
+`--delete` away from it. The site still owns the `/demos/` list page itself.
+
+**Why:** one bucket and one distribution per environment keep the setup
+simple, and the apps keep their URLs under the site's domain. The deny makes
+the split hold even if a workflow's sync command is wrong.
+
+**Limit:** IAM can't limit an invalidation to a path, so every role can
+invalidate the whole distribution. The worst case is a slower site for a
+moment while caches refill, not changed content.
 
 ### DNS stays at Porkbun
 
