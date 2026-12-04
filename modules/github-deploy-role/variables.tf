@@ -18,6 +18,15 @@ variable "repository" {
   }
 }
 
+variable "repository_ids" {
+  description = "GitHub's numeric owner and repository IDs, for repos whose OIDC tokens use the immutable subject format (repo:owner@ID/name@ID). Null: the classic format (repo:owner/name)."
+  type = object({
+    owner = number
+    repo  = number
+  })
+  default = null
+}
+
 variable "branch" {
   description = "The only branch whose workflow runs may assume the role."
   type        = string

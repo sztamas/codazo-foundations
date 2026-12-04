@@ -10,6 +10,14 @@
 locals {
   bucket_arn = "arn:aws:s3:::${var.bucket_name}"
 
+  # The OIDC subject GitHub puts in the token. Newer repos use the immutable format,
+  # which adds the owner's and the repo's numeric IDs, so a repo deleted and recreated
+  # under the same name can't assume the role. The repo's format is shown by
+  # gh api repos/OWNER/REPO/actions/oidc/customization/sub (sub_claim_prefix).
+  owner        = split("/", var.repository)[0]
+  repo_name    = split("/", var.repository)[1]
+  subject_repo = var.repository_ids == null ? var.repository : "${local.owner}@${var.repository_ids.owner}/${local.repo_name}@${var.repository_ids.repo}"
+
   write_resources = ["${local.bucket_arn}/${var.write_prefix}*"]
   deny_resources  = [for p in var.deny_prefixes : "${local.bucket_arn}/${p}"]
 }
@@ -35,7 +43,7 @@ data "aws_iam_policy_document" "trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.repository}:ref:refs/heads/${var.branch}"]
+      values   = ["repo:${local.subject_repo}:ref:refs/heads/${var.branch}"]
     }
   }
 }
