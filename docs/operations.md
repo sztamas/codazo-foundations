@@ -94,17 +94,22 @@ For when Identity Center itself is broken.
   `AWSControlTowerExecution` in it.
 - **Afterwards:** rotate the password, review what the session did in
   CloudTrail, and note the date and why the glass was broken.
+- **The alerts** arrive by email and SMS, so expect both after signing in.
 - **An unexpected sign-in alert:** a *Failure* means someone is trying the
   account; a *Success* means both the password and a passkey are compromised.
 - **The alert emails:** their unsubscribe link deliberately doesn't work; why,
   and what to do when the subscription changes, is in [Break-glass alert
-  subscription](#break-glass-alert-subscription).
+  subscription](#break-glass-alert-subscription). Never reply STOP to an alert
+  SMS: see [Break-glass alert SMS](#break-glass-alert-sms).
 
 ## Testing break-glass, twice a year
 
-EventBridge Scheduler emails a reminder on 1 May and 1 November. Sign in as
-break-glass with a passkey, open IAM, switch into codazo-sandbox, check the
-alert email arrived, then update the date below.
+EventBridge Scheduler sends a reminder, by email and SMS, on 1 May and 1
+November. Sign in as break-glass with a passkey, open IAM, switch into
+codazo-sandbox, check the sign-in alert arrived by both email and SMS (with
+"MFA used: Yes"), then update the date below. If only one arrived, find out why
+before calling the test passed. If a passkey is lost, replace it now, from a
+session that still has MFA.
 
 **Last tested: 23 Nov 2026.**
 
@@ -251,6 +256,40 @@ aws sns confirm-subscription --region eu-central-1 --topic-arn <topic ARN> --tok
 ```
 
 The topic is `console-signin-alert` in management.
+
+### Break-glass alert SMS
+
+The SMS subscriptions come from `alert_phone_numbers` in
+`identity/terraform.tfvars`. The account is in the SNS SMS sandbox, which only
+sends to verified numbers, so verify a number once before adding it, as admin
+in management and in the topic's region (eu-central-1):
+
+```sh
+aws sns create-sms-sandbox-phone-number --region eu-central-1 --phone-number +40700000000
+aws sns verify-sms-sandbox-phone-number --region eu-central-1 --phone-number +40700000000 --one-time-password <code from the SMS>
+```
+
+Then add the number to `alert_phone_numbers`, plan and apply `identity/`, and
+refresh the tfvars backup ([After changing a
+terraform.tfvars](#after-changing-a-terraformtfvars)).
+
+Replying STOP to any SMS from AWS opts the number out of all SMS from this
+account. Nothing errors and the subscription still looks fine; the alerts just
+stop arriving by SMS. The twice-yearly test catches it; to check, and to undo
+it (allowed once every 30 days per number):
+
+```sh
+aws sns list-phone-numbers-opted-out --region eu-central-1
+aws sns opt-in-phone-number --region eu-central-1 --phone-number +40700000000
+```
+
+If an SMS doesn't arrive and the number isn't opted out, SNS logs the reason
+for every SMS, in eu-central-1, to the CloudWatch log group
+`sns/eu-central-1/<account ID>/DirectPublishToPhoneNumber/Failure`:
+
+```sh
+aws logs tail sns/eu-central-1/<account ID>/DirectPublishToPhoneNumber/Failure --region eu-central-1 --since 1h
+```
 
 ### The Claude Code agent
 

@@ -18,6 +18,18 @@ variable "alert_email" {
   }
 }
 
+variable "alert_phone_numbers" {
+  description = "Where SMS alerts for root and the break-glass user go, in E.164 format. Each number must first be verified in the SNS SMS sandbox (docs/operations.md, Break-glass alert SMS)."
+  type        = list(string)
+  default     = []
+  sensitive   = true
+
+  validation {
+    condition     = alltrue([for n in var.alert_phone_numbers : can(regex("^\\+[1-9][0-9]{7,14}$", n))])
+    error_message = "Every alert phone number must be in E.164 format, like +40700000000."
+  }
+}
+
 variable "group_members" {
   description = "Identity Center user names (UserName) per group: ReadOnly, Admins, Billing."
   type        = map(list(string))

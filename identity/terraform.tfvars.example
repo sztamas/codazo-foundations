@@ -1,6 +1,7 @@
 # Copy to terraform.tfvars (gitignored) and fill in real values.
 management_account_id = "111111111111"
 alert_email           = "owner@example.com"
+alert_phone_numbers   = ["+40700000000"]
 agent_email           = "agent@example.com"
 group_members = {
   ReadOnly = ["owner@example.com"]

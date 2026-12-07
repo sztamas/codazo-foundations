@@ -188,8 +188,8 @@ services before an account that uses them joins the list.
 
 **Decision:** the only IAM user is `break-glass` in management: console only,
 AdministratorAccess, denied everything without MFA, can't create access keys
-for itself. Every sign-in sends an email. It is tested twice a year, with a
-reminder.
+for itself. Every sign-in sends an email and an SMS. It is tested twice a
+year, with a reminder.
 
 **Why:** IAM and STS keep working when Identity Center is down or misconfigured.
 The password and passkeys were set by hand, so they never reach Terraform state.
@@ -205,7 +205,8 @@ is logging.
 bumps. Break-glass could remove them, and since SCPs don't reach management, it
 or the Admins role there could still create an IAM user with keys. The real
 backstop is the alerts. Nobody signs in as break-glass, or creates an IAM user,
-access key or console password in management, without me getting an email.
+access key or console password in management, without me getting an email
+and an SMS.
 The email subscription was confirmed with authentication, so its
 unsubscribe link doesn't work, and a check in Terraform warns if that is ever
 undone.
@@ -242,6 +243,21 @@ on each `tfa` would soon be ignored. AssumeRoot can only be called from
 management with admin rights: by me, or by break-glass, whose sign-in already
 alerts. Anyone else able to call it already holds admin in management and
 doesn't need it.
+
+### Alerts by email and SMS
+
+**Decision:** every alert goes out by both email and SMS, as two subscriptions
+on the same SNS topic.
+
+**Why:** different providers and different devices, so one channel failing (a
+spam filter, a full mailbox, a provider outage, a lost phone) doesn't silence
+an alert. SMS costs cents a month at this volume, in the SNS SMS sandbox with a
+spend limit.
+
+**Limit:** it only covers delivery from SNS onwards. The pipeline upstream of
+the topic (CloudTrail, the organization trail, EventBridge rules and
+forwarders) is still a single path, and a break there silences both channels
+at once. The twice-yearly break-glass test is what checks the whole path.
 
 ### Passkeys, no TOTP
 
@@ -489,5 +505,5 @@ are. Whether to move to Route 53 is an [open item](#open-items).
   Route 53 ($0.50/month), so certificate validation and site records are in
   Terraform. If so, the zone goes in prod, with `uat.tamas-szabo.com`
   delegated to a zone in uat. Copy the Zoho MX, SPF and DKIM records first.
-- **Recurring: test break-glass** every 1 May and 1 November (an email reminder
-  arrives); see [operations.md](operations.md#testing-break-glass-twice-a-year).
+- **Recurring: test break-glass** every 1 May and 1 November (a reminder arrives
+  by email and SMS); see [operations.md](operations.md#testing-break-glass-twice-a-year).

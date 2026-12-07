@@ -17,8 +17,8 @@ way.
 - **Improved security posture.** No long-lived credentials on laptops, only
   short-lived Identity Center sessions, read-only unless I ask for admin. The
   only IAM user is break-glass, member accounts have no root credentials, and
-  sign-ins use passkeys rather than authenticator codes. Alerts fire on root or
-  break-glass sign-ins.
+  sign-ins use passkeys rather than authenticator codes. Alerts, by email and
+  SMS, fire on root or break-glass sign-ins.
 - **Essential guardrails only:** the few that stop expensive or unrecoverable
   mistakes, and budgets set to cheapskate levels.
 - **A read-only identity for the AI coding agent** that works in the repo: it
@@ -85,7 +85,7 @@ passkeys: a YubiKey plus a phone passkey. [`identity/`](identity/)
 
 ### Alerts and cost
 
-Sign-in alerts fire only on what should never happen: a root or break-glass
+Sign-in alerts, by email and SMS, fire only on what should never happen: a root or break-glass
 sign-in. A separate alert reports any region being enabled or disabled from the
 management account, since only two regions are meant to be in use, and another
 any IAM user, access key or console password being created there, since

@@ -1,4 +1,6 @@
-# Central alerts: EventBridge rules -> SNS topic -> email, in the provider's region.
+# Central alerts: EventBridge rules -> SNS topic -> email and SMS, in the provider's region.
+# Two channels on different providers and devices, so a spam filter, a full mailbox or an
+# outage on one doesn't silence an alert.
 #  - console sign-in by root or the listed IAM users (successful or not)
 #  - a region enabled or disabled, for this account or a member (account:EnableRegion/DisableRegion)
 #  - an IAM user, access key or console password created or changed in this account
@@ -171,4 +173,17 @@ check "unsubscribe_needs_auth" {
     condition     = aws_sns_topic_subscription.email.confirmation_was_authenticated
     error_message = "The alert email subscription isn't confirmed with authentication, so its unsubscribe link works for anyone. Re-confirm it with --authenticate-on-unsubscribe true (docs/operations.md, Break-glass alert subscription)."
   }
+}
+
+# count, not for_each: Terraform refuses sensitive for_each keys, and only the number of
+# subscriptions is made non-sensitive here, never the numbers. SMS subscriptions need no
+# confirmation, so the replacements caused by removing a number from the middle are harmless.
+# Replying STOP to an alert opts the number out account-wide and SMS stops without an error
+# (docs/operations.md, Break-glass alert SMS).
+resource "aws_sns_topic_subscription" "sms" {
+  count = nonsensitive(length(var.phone_numbers))
+
+  topic_arn = aws_sns_topic.this.arn
+  protocol  = "sms"
+  endpoint  = var.phone_numbers[count.index]
 }
