@@ -243,13 +243,14 @@ management with admin rights: by me, or by break-glass, whose sign-in already
 alerts. Anyone else able to call it already holds admin in management and
 doesn't need it.
 
-### Passkeys, three of them, no TOTP
+### Passkeys, no TOTP
 
-**Decision:** root, break-glass and the Identity Center user each have a
-YubiKey, a MacBook passkey and a phone passkey. Authenticator apps are off.
+**Decision:** root and break-glass each have a YubiKey and a phone passkey;
+the Identity Center user also has a MacBook passkey. Authenticator apps are off.
 
-**Why:** three passkeys that don't depend on the same cloud account, so losing
-any one is an inconvenience, not a lockout. Passkeys can't be phished.
+**Why:** two passkeys that don't depend on the same cloud account, so losing
+either is an inconvenience, not a lockout. No device holds both the root or
+break-glass password and a passkey for it. Passkeys can't be phished.
 
 ### Centralized root access
 

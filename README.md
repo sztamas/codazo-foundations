@@ -81,7 +81,7 @@ separate, short-lived session I pick on purpose, so the default credentials
 can't change anything. Member accounts have no root credentials at all
 (centralized root access), and the only IAM user is a break-glass user for when
 Identity Center itself is broken. Every identity that matters is protected by
-passkeys, a YubiKey plus two device passkeys. [`identity/`](identity/)
+passkeys: a YubiKey plus a phone passkey. [`identity/`](identity/)
 
 ### Alerts and cost
 

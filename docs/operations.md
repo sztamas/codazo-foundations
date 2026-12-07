@@ -88,7 +88,7 @@ allow` in each folder with an `.envrc`.
 For when Identity Center itself is broken.
 
 - **Credentials:** the password is in Bitwarden; the passkeys are on the
-  YubiKey, the MacBook and the phone.
+  YubiKey and the phone.
 - **Sign in** at the management account's IAM sign-in page as `break-glass`,
   with a passkey. To reach a member account, switch role to
   `AWSControlTowerExecution` in it.
