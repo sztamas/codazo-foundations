@@ -92,6 +92,8 @@ For when Identity Center itself is broken.
 - **Sign in** at the management account's IAM sign-in page as `break-glass`,
   with a passkey. To reach a member account, switch role to
   `AWSControlTowerExecution` in it.
+- **Afterwards:** rotate the password, review what the session did in
+  CloudTrail, and note the date and why the glass was broken.
 - **An unexpected sign-in alert:** a *Failure* means someone is trying the
   account; a *Success* means both the password and a passkey are compromised.
 - **The alert emails:** their unsubscribe link deliberately doesn't work; why,
