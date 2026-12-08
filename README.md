@@ -79,8 +79,9 @@ People sign in through IAM Identity Center only, with permissions assigned to
 groups, never to users. Read-only is the default everywhere; admin is a
 separate, short-lived session I pick on purpose, so the default credentials
 can't change anything. Member accounts have no root credentials at all
-(centralized root access), and the only IAM user is a break-glass user for when
-Identity Center itself is broken. Every identity that matters is protected by
+(centralized root access), and the only IAM user is a [break-glass
+user](https://tamas-szabo.com/posts/break-glass/) for when Identity Center itself
+is broken. Every identity that matters is protected by
 passkeys: a YubiKey plus a phone passkey. [`identity/`](identity/)
 
 ### Alerts and cost
@@ -135,6 +136,8 @@ benefits.
   alternatives that were considered.
 - [docs/operations.md](docs/operations.md): how to run it day to day, add an
   account, back up the tfvars and test break-glass.
+- [Break-glass access: don't get locked out of AWS](https://tamas-szabo.com/posts/break-glass/):
+  a blog post on the principles behind break-glass access and how it's set up here.
 
 Built with Terraform `~> 1.11`, AWS provider 6.x and Control Tower landing zone
 4.0. My step-by-step build plan is in a private repo, so it isn't linked here.
