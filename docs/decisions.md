@@ -505,5 +505,16 @@ are. Whether to move to Route 53 is an [open item](#open-items).
   Route 53 ($0.50/month), so certificate validation and site records are in
   Terraform. If so, the zone goes in prod, with `uat.tamas-szabo.com`
   delegated to a zone in uat. Copy the Zoho MX, SPF and DKIM records first.
+- [ ] **Tamper-proof CloudTrail:** break-glass is admin in management, so it
+  can stop or delete the organization trail, and through
+  `AWSControlTowerExecution` delete logs in the log archive bucket. Event
+  history keeps 90 days of management events either way. Stopping the trail
+  also silences every other alert, since EventBridge only gets CloudTrail events
+  while a trail is logging. First, alert on `StopLogging`, `DeleteTrail`,
+  `UpdateTrail` and `PutEventSelectors` next to the other alerts. Later,
+  consider S3 Object Lock (compliance mode) on the log archive bucket. It can be
+  turned on for an existing bucket, and versioning is already on. Keep the
+  retention at or under Control Tower's 365-day lifecycle, or locked logs
+  outlive it and pile up. Check first whether Control Tower reports it as drift.
 - **Recurring: test break-glass** every 1 May and 1 November (a reminder arrives
   by email and SMS); see [operations.md](operations.md#testing-break-glass-twice-a-year).
