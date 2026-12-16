@@ -68,3 +68,18 @@ module "knightjumps_deploy" {
   write_prefix      = "demos/knightjumps/"
   distribution_arn  = module.tamas_szabo_com.distribution_arn
 }
+
+# The mastermind repo deploys its demo app here from master, after it was checked on
+# UAT, into its own folder only. master, not main: the repo's default branch.
+module "mastermind_deploy" {
+  source = "../../modules/github-deploy-role"
+
+  name              = "mastermind-deploy"
+  oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  repository        = "sztamas/mastermind"
+  repository_ids    = { owner = 973139, repo = 48656309 }
+  branch            = "master"
+  bucket_name       = module.tamas_szabo_com.bucket_name
+  write_prefix      = "demos/mastermind/"
+  distribution_arn  = module.tamas_szabo_com.distribution_arn
+}
