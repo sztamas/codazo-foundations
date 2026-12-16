@@ -53,3 +53,18 @@ module "starting_hands_deploy" {
   write_prefix      = "demos/startinghands/"
   distribution_arn  = module.tamas_szabo_com.distribution_arn
 }
+
+# The knightjumps repo deploys its demo app here from master, after it was checked on
+# UAT, into its own folder only. master, not main: the repo's default branch.
+module "knightjumps_deploy" {
+  source = "../../modules/github-deploy-role"
+
+  name              = "knightjumps-deploy"
+  oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  repository        = "sztamas/knightjumps"
+  repository_ids    = { owner = 973139, repo = 12259233 }
+  branch            = "master"
+  bucket_name       = module.tamas_szabo_com.bucket_name
+  write_prefix      = "demos/knightjumps/"
+  distribution_arn  = module.tamas_szabo_com.distribution_arn
+}

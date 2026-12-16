@@ -32,3 +32,8 @@ output "starting_hands_deploy_role_arn" {
   description = "Role the starting_hands repo's workflow assumes to deploy to UAT (role-to-assume)."
   value       = module.starting_hands_deploy.role_arn
 }
+
+output "knightjumps_deploy_role_arn" {
+  description = "Role the knightjumps repo's workflow assumes to deploy to UAT (role-to-assume)."
+  value       = module.knightjumps_deploy.role_arn
+}
