@@ -83,3 +83,17 @@ module "mastermind_deploy" {
   write_prefix      = "demos/mastermind/"
   distribution_arn  = module.tamas_szabo_com.distribution_arn
 }
+
+# The tetris repo deploys its demo app here from next_release, into its own folder only.
+module "tetris_deploy" {
+  source = "../../modules/github-deploy-role"
+
+  name              = "tetris-deploy"
+  oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  repository        = "sztamas/tetris"
+  repository_ids    = { owner = 973139, repo = 23035121 }
+  branch            = "next_release"
+  bucket_name       = module.tamas_szabo_com.bucket_name
+  write_prefix      = "demos/tetris/"
+  distribution_arn  = module.tamas_szabo_com.distribution_arn
+}

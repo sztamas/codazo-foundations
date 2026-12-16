@@ -42,3 +42,8 @@ output "mastermind_deploy_role_arn" {
   description = "Role the mastermind repo's workflow assumes to deploy to prod (role-to-assume)."
   value       = module.mastermind_deploy.role_arn
 }
+
+output "tetris_deploy_role_arn" {
+  description = "Role the tetris repo's workflow assumes to deploy to prod (role-to-assume)."
+  value       = module.tetris_deploy.role_arn
+}

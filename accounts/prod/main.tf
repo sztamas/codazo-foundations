@@ -83,3 +83,18 @@ module "mastermind_deploy" {
   write_prefix      = "demos/mastermind/"
   distribution_arn  = module.tamas_szabo_com.distribution_arn
 }
+
+# The tetris repo deploys its demo app here from master, after it was checked on UAT,
+# into its own folder only. master, not main: the repo's default branch.
+module "tetris_deploy" {
+  source = "../../modules/github-deploy-role"
+
+  name              = "tetris-deploy"
+  oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  repository        = "sztamas/tetris"
+  repository_ids    = { owner = 973139, repo = 23035121 }
+  branch            = "master"
+  bucket_name       = module.tamas_szabo_com.bucket_name
+  write_prefix      = "demos/tetris/"
+  distribution_arn  = module.tamas_szabo_com.distribution_arn
+}
