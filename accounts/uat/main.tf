@@ -38,3 +38,18 @@ module "tamas_szabo_com_site_deploy" {
   deny_prefixes     = ["demos/*/*"]
   distribution_arn  = module.tamas_szabo_com.distribution_arn
 }
+
+# The starting_hands repo deploys its demo app here from next_release, into its own
+# folder only.
+module "starting_hands_deploy" {
+  source = "../../modules/github-deploy-role"
+
+  name              = "starting-hands-deploy"
+  oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  repository        = "sztamas/starting_hands"
+  repository_ids    = { owner = 973139, repo = 41197566 }
+  branch            = "next_release"
+  bucket_name       = module.tamas_szabo_com.bucket_name
+  write_prefix      = "demos/startinghands/"
+  distribution_arn  = module.tamas_szabo_com.distribution_arn
+}

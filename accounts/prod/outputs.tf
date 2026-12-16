@@ -27,3 +27,8 @@ output "tamas_szabo_com_site_deploy_role_arn" {
   description = "Role the tamas-szabo.com repo's workflow assumes to deploy to prod (role-to-assume)."
   value       = module.tamas_szabo_com_site_deploy.role_arn
 }
+
+output "starting_hands_deploy_role_arn" {
+  description = "Role the starting_hands repo's workflow assumes to deploy to prod (role-to-assume)."
+  value       = module.starting_hands_deploy.role_arn
+}
