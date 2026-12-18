@@ -505,16 +505,26 @@ are. Whether to move to Route 53 is an [open item](#open-items).
   Route 53 ($0.50/month), so certificate validation and site records are in
   Terraform. If so, the zone goes in prod, with `uat.tamas-szabo.com`
   delegated to a zone in uat. Copy the Zoho MX, SPF and DKIM records first.
-- [ ] **Tamper-proof CloudTrail:** break-glass is admin in management, so it
-  can stop or delete the organization trail, and through
-  `AWSControlTowerExecution` delete logs in the log archive bucket. Event
-  history keeps 90 days of management events either way. Stopping the trail
-  also silences every other alert, since EventBridge only gets CloudTrail events
-  while a trail is logging. First, alert on `StopLogging`, `DeleteTrail`,
-  `UpdateTrail` and `PutEventSelectors` next to the other alerts. Later,
-  consider S3 Object Lock (compliance mode) on the log archive bucket. It can be
-  turned on for an existing bucket, and versioning is already on. Keep the
-  retention at or under Control Tower's 365-day lifecycle, or locked logs
-  outlive it and pile up. Check first whether Control Tower reports it as drift.
+- [ ] **Tamper-proof CloudTrail:** any admin in management (break-glass, or an
+  admin session through Identity Center) can stop or delete the organization
+  trail, and through `AWSControlTowerExecution` delete logs in the log archive
+  bucket. Event history keeps 90 days of management events either way. Stopping
+  the trail also silences every other alert, since EventBridge only gets
+  CloudTrail events while a trail is logging.
+  - [x] An alert on `StopLogging`, `DeleteTrail`, `UpdateTrail` and
+    `PutEventSelectors` in management, next to the other alerts
+    (`modules/signin-alert/`). It catches the obvious case: a trail stopped or
+    changed by mistake, or by someone who doesn't know about the alert.
+  - No more alerts beyond that. An admin can switch an alert off before acting
+    (delete the rule, remove the subscriptions), and alerting on that only moves
+    the problem one step. Taking rights away from break-glass doesn't help
+    either: it must be able to fix anything, its sign-ins already alert, and an
+    Identity Center admin session has the same rights.
+  - [ ] The real fix: S3 Object Lock (compliance mode) on the log archive
+    bucket, so that no one, root included, can delete a log, whatever else they
+    do. It can be turned on for an existing bucket, and versioning is already
+    on. Keep the retention at or under Control Tower's 365-day lifecycle, or
+    locked logs outlive it and pile up. Check first whether Control Tower
+    reports it as drift.
 - **Recurring: test break-glass** every 1 May and 1 November (a reminder arrives
   by email and SMS); see [operations.md](operations.md#testing-break-glass-twice-a-year).
